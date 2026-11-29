@@ -142,21 +142,29 @@ function boot(){
   th+=`<div class="tab probe" data-v="probe">t_45 探针 <span class="n">${(M.probe||[]).length}</span></div>`;
   th+=`<div class="tab article" data-v="article">复盘文章</div>`;
   th+=`<div class="tab doc" data-v="think">think</div>`;
+  th+=`<div class="tab learn" data-v="learn">学习文章 <span class="n">—</span></div>`;
   const tabs=document.getElementById('tabs');tabs.innerHTML=th;
   tabs.addEventListener('click',e=>{
     const t=e.target.closest('.tab');if(!t)return;
     tabs.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');
     view=t.dataset.v;curLayer=t.dataset.l||'__all';sortKey=null;sortDir=1;
     const art=document.getElementById('articleWrap'),lay=document.querySelector('.layout');
-    if(view==='article'||view==='think'){ lay.classList.add('hide'); art.classList.remove('hide'); showDoc(view); return; }
+    if(view==='article'||view==='think'||view==='learn'){
+      lay.classList.add('hide'); art.classList.remove('hide'); showDoc(view);
+      document.getElementById('tip').textContent = view==='learn'
+        ? '学习文章：来自 finance/文章，每次重建看板自动同步最新内容；点标题阅读，支持按分类筛选。'
+        : (view==='think' ? 'think 随手记（原样保留换行）' : '最新一期量化标的复盘 MD');
+      return;
+    }
     lay.classList.remove('hide'); art.classList.add('hide');
     setupView();renderList();
   });
   const qi=document.getElementById('q');
   qi.addEventListener('input',()=>{query=qi.value;renderList();});
-  // URL 参数直进视图（?v=article / ?v=think / ?v=four / ?v=probe），便于分享与测试
-  const dv=new URLSearchParams(location.search).get('v');
-  if(['article','think','four','probe'].includes(dv)){
+  // URL 参数直进视图（?v=article / think / learn / four / probe），便于分享与测试
+  const qp=new URLSearchParams(location.search),dv=qp.get('v');
+  if(dv==='learn'&&qp.get('doc')){const d=qp.get('doc');LEARN.cur=d.endsWith('.md')?d:d+'.md';} // ?v=learn&doc=L012 直进某篇
+  if(['article','think','learn','four','probe'].includes(dv)){
     const dt=tabs.querySelector(`.tab[data-v="${dv}"]`); if(dt) setTimeout(()=>dt.click(),0);
   }
   document.getElementById('listBody').addEventListener('click',e=>{
@@ -191,6 +199,7 @@ fetchJSON('./meta.json',d=>!!(d&&d.stocks&&d.shards)).then(d=>{M=d;boot();}).cat
    两个 tab 共用同一容器，按 key 缓存，来回切换不重复请求。 */
 const DOC={article:{file:'latest.md',md:true},think:{file:'think.md',md:false}};
 async function showDoc(key){
+  if(key==='learn') return showLearn();
   const box=document.getElementById('articleWrap'),cfg=DOC[key];
   if(!box||!cfg) return;
   if(box.dataset.loaded==='1'&&box.dataset.key===key) return;
@@ -224,3 +233,54 @@ async function showDoc(key){
   }
 }
 function showArticle(){return showDoc('article');}
+
+/* ── 学习文章 tab（2026-11-30）────────────────────────────────
+   构建时 qm_webgen.py 把 finance/文章 全量同步到 articles/learn/，
+   并生成 index.json（含分类/日期/大小）。列表懒加载，点标题读正文；
+   每次重建看板自动同步最新文章，无需手工搬文件。 */
+const LEARN={items:null,cur:null,cat:'全部'};
+async function showLearn(){
+  const box=document.getElementById('articleWrap');if(!box)return;
+  if(!LEARN.items){
+    box.innerHTML='<div class="loading">学习文章载入中…</div>';
+    try{
+      const r=await fetch('./articles/learn/index.json?t='+Date.now(),{cache:'no-store'});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      LEARN.items=(await r.json()).items||[];
+      const n=document.querySelector('.tab.learn .n');if(n)n.textContent=LEARN.items.length;
+    }catch(e){box.innerHTML='<div class="loading">学习文章载入失败：'+esc(e.message)+'</div>';return;}
+  }
+  if(LEARN.cur) return renderLearnDoc(LEARN.cur);
+  renderLearnList();
+}
+function renderLearnList(){
+  const box=document.getElementById('articleWrap');
+  const cats=['全部','学习','原文','月报','思考','其他'];
+  const items=LEARN.items.filter(x=>LEARN.cat==='全部'||x.cat===LEARN.cat);
+  box.innerHTML='<div class="learn-head"><b>学习文章</b><span>共 '+LEARN.items.length+' 篇 · 来自 finance/文章 · 每次生成看板自动同步</span></div>'
+    +'<div class="learn-filters">'+cats.map(c=>'<button class="pf '+(LEARN.cat===c?'on':'')+'" data-cat="'+c+'">'+c+'</button>').join('')+'</div>'
+    +'<div class="learn-list">'+(items.map(x=>
+      '<div class="learn-item" data-file="'+esc(x.file)+'"><div class="li-title">'+esc(x.title)+'</div>'
+      +'<div class="li-meta"><span class="li-cat">'+esc(x.cat)+'</span>'+esc(x.date||'—')+' · '+(x.size/1024).toFixed(1)+' KB</div></div>'
+    ).join('')||'<div class="loading">该分类下暂无文章</div>')+'</div>';
+  box.querySelectorAll('.learn-filters button').forEach(b=>b.addEventListener('click',()=>{LEARN.cat=b.dataset.cat;renderLearnList();}));
+  box.querySelectorAll('.learn-item').forEach(el=>el.addEventListener('click',()=>renderLearnDoc(el.dataset.file)));
+}
+async function renderLearnDoc(file){
+  const box=document.getElementById('articleWrap');
+  box.innerHTML='<div class="loading">文章载入中…</div>';
+  try{
+    const r=await fetch('./articles/learn/'+encodeURIComponent(file)+'?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const text=await r.text();
+    if(!window.marked)throw new Error('marked 未加载');
+    box.innerHTML='<div class="learn-doc"><button class="learn-back">← 返回文章列表</button><div class="md">'+window.marked.parse(text)+'</div></div>';
+    box.querySelectorAll('table').forEach(t=>{
+      if(t.parentElement.classList.contains('md-tw'))return;
+      const w=document.createElement('div');w.className='md-tw';
+      t.parentNode.insertBefore(w,t);w.appendChild(t);
+    });
+    box.querySelector('.learn-back').addEventListener('click',()=>{LEARN.cur=null;renderLearnList();});
+    LEARN.cur=file;
+  }catch(e){box.innerHTML='<div class="loading">文章载入失败：'+esc(e.message)+'</div>';}
+}
