@@ -6,7 +6,15 @@ header{padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:18p
 h1{font-size:21px;font-weight:600;letter-spacing:-.3px}
 h1 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--blue);margin-right:10px;vertical-align:middle}
 .sub{color:var(--ink3);font-size:12px;margin-top:6px}
-.layer-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.layer-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px;position:relative}
+/* 标签栏分组（2026-11-30）：标的 ｜ 4分·探针 ｜ 文档下拉，减少平铺数量 */
+.tab-sep{width:1px;align-self:stretch;background:var(--line);margin:1px 3px}
+.caret{font-size:10px;opacity:.75;margin-left:2px}
+.doc-menu{position:absolute;right:0;top:calc(100% + 5px);z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:5px;min-width:158px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.dm-item{padding:8px 11px;border-radius:7px;font-size:12.5px;color:var(--ink2);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;white-space:nowrap}
+.dm-item:hover{background:var(--surface2);color:var(--ink)}
+.dm-item.on{background:var(--blue);color:#fff}
+.dm-item .n{background:rgba(255,255,255,.12);padding:1px 6px;border-radius:5px;font-size:11px}
 .tab{background:var(--surface);border:1px solid var(--line);color:var(--ink2);padding:7px 13px;border-radius:8px;font-size:12.5px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .tab:hover{border-color:#3d4a63;color:var(--ink)}
 .tab.on{background:var(--blue);border-color:var(--blue);color:#fff}

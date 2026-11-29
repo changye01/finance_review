@@ -136,17 +136,32 @@ function boot(){
   const pm=M.probe_meta||{};
   document.getElementById('footer').innerHTML=`<b>口径</b>　日线：${M.caliber.daily}<br>　　　　月线：${M.caliber.monthly}<br>　　　　指标：${M.caliber.indicators}<br><b>4 分</b>　五条打分缺一条的观察池（${(M.four||[]).length} 只，首达 ${(M.four||[]).filter(x=>x.fresh).length} 只），不分层、不进 A/B/C 池、不与 5 分合并计数；「缺」列见 4 分速览 tab 说明。<br><b>探针</b>　${pm.file||'缺'}，固定筛选 ${pm.window||'—'}（全窗 ${pm.total_all||0} → ${pm.total||0} 只），与 A/B/C 池不合并计数。命中≠可买。<br><b>边界</b>　主观分层，不构成建议。静态快照，复盘后须重跑并发布。`;
   const counts={};ORDER.forEach(l=>counts[l]=M.stocks.filter(s=>s.layer===l).length);
-  let th=`<div class="tab on" data-v="pool" data-l="__all">全部 <span class="n">${M.stocks.length}</span></div>`;
-  ORDER.forEach(l=>{if(counts[l])th+=`<div class="tab" data-v="pool" data-l="${l}">${LAYER_NAME[l]} <span class="n">${counts[l]}</span></div>`;});
-  th+=`<div class="tab four" data-v="four">4 分速览 <span class="n">${(M.four||[]).length}</span></div>`;
-  th+=`<div class="tab probe" data-v="probe">t_45 探针 <span class="n">${(M.probe||[]).length}</span></div>`;
-  th+=`<div class="tab article" data-v="article">复盘文章</div>`;
-  th+=`<div class="tab doc" data-v="think">think</div>`;
-  th+=`<div class="tab learn" data-v="learn">学习文章 <span class="n">—</span></div>`;
+  // 标签栏三组（2026-11-30）：标的池分层 ｜ 4分/探针 ｜ 文档下拉（复盘文章/think/学习文章）
+  // 原来 9 个平铺太挤，文档类收进下拉；短名 + title 保留全称，小屏也能一行放下。
+  const LSHORT={A:'A',B:'B',C:'C','恢复观察':'恢复','掉出预筛':'掉出','4分回榜':'回榜'};
+  let th=`<div class="tab on" data-v="pool" data-l="__all" title="全部标的">全部 <span class="n">${M.stocks.length}</span></div>`;
+  ORDER.forEach(l=>{if(counts[l])th+=`<div class="tab" data-v="pool" data-l="${l}" title="${LAYER_NAME[l]}">${LSHORT[l]||l} <span class="n">${counts[l]}</span></div>`;});
+  th+=`<span class="tab-sep"></span>`;
+  th+=`<div class="tab four" data-v="four" title="4 分速览：五条打分缺一条的观察池">4分 <span class="n">${(M.four||[]).length}</span></div>`;
+  th+=`<div class="tab probe" data-v="probe" title="t_45 探针">探针 <span class="n">${(M.probe||[]).length}</span></div>`;
+  th+=`<span class="tab-sep"></span>`;
+  th+=`<div class="tab docgroup" id="docGroup" data-v="__doc" title="复盘文章 / think / 学习文章">文档 <span class="caret">▾</span></div>`;
+  th+=`<div class="doc-menu hide" id="docMenu">`
+    +`<div class="dm-item" data-v="article">复盘文章</div>`
+    +`<div class="dm-item" data-v="think">think</div>`
+    +`<div class="dm-item" data-v="learn">学习文章 <span class="n">—</span></div></div>`;
   const tabs=document.getElementById('tabs');tabs.innerHTML=th;
+  const docGroup=document.getElementById('docGroup'),docMenu=document.getElementById('docMenu');
+  document.addEventListener('click',e=>{if(!e.target.closest('#tabs'))docMenu.classList.add('hide');});
   tabs.addEventListener('click',e=>{
-    const t=e.target.closest('.tab');if(!t)return;
-    tabs.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+    if(e.target.closest('#docGroup')){docMenu.classList.toggle('hide');return;}
+    const t=e.target.closest('.tab,.dm-item');if(!t)return;
+    if(t.dataset.v==='__doc')return;
+    docMenu.classList.add('hide');
+    tabs.querySelectorAll('.tab,.dm-item').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+    const isDoc=['article','think','learn'].includes(t.dataset.v);
+    docGroup.classList.toggle('on',isDoc);
+    docGroup.innerHTML=(isDoc?'文档 · '+t.textContent.trim().replace(/\s*[—\d]+$/,''):'文档')+' <span class="caret">▾</span>';
     view=t.dataset.v;curLayer=t.dataset.l||'__all';sortKey=null;sortDir=1;
     const art=document.getElementById('articleWrap'),lay=document.querySelector('.layout');
     if(view==='article'||view==='think'||view==='learn'){
@@ -165,7 +180,7 @@ function boot(){
   const qp=new URLSearchParams(location.search),dv=qp.get('v');
   if(dv==='learn'&&qp.get('doc')){const d=qp.get('doc');LEARN.cur=d.endsWith('.md')?d:d+'.md';} // ?v=learn&doc=L012 直进某篇
   if(['article','think','learn','four','probe'].includes(dv)){
-    const dt=tabs.querySelector(`.tab[data-v="${dv}"]`); if(dt) setTimeout(()=>dt.click(),0);
+    const dt=tabs.querySelector(`.tab[data-v="${dv}"],.dm-item[data-v="${dv}"]`); if(dt) setTimeout(()=>dt.click(),0);
   }
   document.getElementById('listBody').addEventListener('click',e=>{
     const tr=e.target.closest('tr[data-id]');if(!tr)return;
@@ -247,7 +262,7 @@ async function showLearn(){
       const r=await fetch('./articles/learn/index.json?t='+Date.now(),{cache:'no-store'});
       if(!r.ok)throw new Error('HTTP '+r.status);
       LEARN.items=(await r.json()).items||[];
-      const n=document.querySelector('.tab.learn .n');if(n)n.textContent=LEARN.items.length;
+      const n=document.querySelector('#docMenu .dm-item[data-v="learn"] .n');if(n)n.textContent=LEARN.items.length;
     }catch(e){box.innerHTML='<div class="loading">学习文章载入失败：'+esc(e.message)+'</div>';return;}
   }
   if(LEARN.cur) return renderLearnDoc(LEARN.cur);
