@@ -23,9 +23,9 @@ const IS_NARROW=_VW<=560;
 const MIN_H=180, MAX_H=1800;
 // 2026-11-25 改为**视口自适应**（参考 rps-review.com 的 useViewportChartHeight 思路）：
 // 固定 px 在小屏手机上会占满、在大屏上又偏小，按屏高比例算更稳。
-// 手机 0.58×屏高（夹 420–600）；平板 0.62（夹 520–720）；桌面固定 520。
+// 手机 0.45×屏高（夹 320–480）；平板 0.62（夹 520–720，2026-11-29 由 0.58/480–680 略微调高）；桌面固定 520。
 const DEF_H = _VW<=560 ? Math.round(Math.min(Math.max(_VH*0.45, 320), 480))
-           : _VW<=1100 ? Math.round(Math.min(Math.max(_VH*0.58, 480), 680))
+           : _VW<=1100 ? Math.round(Math.min(Math.max(_VH*0.62, 520), 720))
            : 520;
 const HS_KEY='lwc_chart_height';
 
@@ -243,9 +243,9 @@ export class Chart{
       for(let i=0;i<n;i++){const v=arr[i];if(v!=null)pts.push({time:dates[i],value:v});}
       this.maSeries[m.k].setData(pts);
     });
-    /* 默认展示最近 250 根（手机 120；2026-11-24 由 120/70 上调，用户「120 根不够」），rAF 延迟设置 */
+    /* 默认展示根数（2026-11-29 用户定：手机50 / iPad75 / 桌面125），rAF 延迟设置 */
     this._total=n;
-    const def=_VW<=560?50:(_VW<=1100?120:250),from=Math.max(0,n-def),to=this._full().to;  // 手机50 / 平板120 / 桌面250（2026-11-25 用户定），可双指放大
+    const def=_VW<=560?50:(_VW<=1100?75:125),from=Math.max(0,n-def),to=this._full().to;  // 手机50 / iPad75 / 桌面125（2026-11-29 用户定），可双指放大
     /* 2026-11-26 修：单帧 rAF 偶发被图表初始化/resize 覆盖，导致部分标的（如今日启动探针成飞集成）
        可视区停在 n-1、没有 rightOffset 空白，最新 K 线被挤到右边缘、视觉上像停在 11-24。
        改同步设置 + rAF 补救：setData 后立即定位到最新；下一帧校验，若被初始化覆盖再设一次。
