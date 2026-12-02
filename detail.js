@@ -161,8 +161,19 @@ function renderHead(x){
   document.getElementById('dMeta').innerHTML=meta;
   renderTrade(x);
   const kp=document.getElementById('dKpis');
-  if(!isP&&ind&&ind.close!=null){
-    kp.innerHTML=`<div class="kpis">${[['现价',fmt(ind.close,2),''],['距250日高',sgn(ind.dist),cls(-ind.dist)],['压缩度',fmt(ind.comp,2),''],['启动度',fmt(ind.start,2),''],['吸筹比',fmt(ind.absorb,2),''],['综合分',fmt(ind.score,1),'']].map(a=>`<div class="kpi"><div class="lab">${a[0]}</div><div class="val ${a[2]}">${a[1]}</div></div>`).join('')}</div>`;
+  // 六指标全景（2026-12-02 用户「把下面的六个也放上来、所有标的都显示」）：
+  // 移到顶部头部区，与四字段条同屏；探针票由 qm_webgen.py 补算 ind，故去掉 !isP 限制。
+  // 无值（老数据/不足 65 根）标「缺」，不填 0、不隐藏整行。
+  if(ind&&ind.close!=null){
+    const cell=(lab,val,c)=>`<div class="kpi"><div class="lab">${lab}</div><div class="val ${c||''}">${val}</div></div>`;
+    kp.innerHTML='<div class="kpis">'
+      +cell('现价',fmt(ind.close,2),'')
+      +cell('距250日高',sgn(ind.dist),cls(-ind.dist))
+      +cell('压缩度',ind.comp==null?'缺':fmt(ind.comp,2),'')
+      +cell('启动度',ind.start==null?'缺':fmt(ind.start,2),'')
+      +cell('吸筹比',ind.absorb==null?'缺':fmt(ind.absorb,2),'')
+      +cell('综合分',ind.score==null?'缺':fmt(ind.score,1),'')
+      +'</div>';
   }else kp.innerHTML='';
   // 研判文本：拆页时丢失、这里恢复（action/shape/窗口涨幅/轮数/段位）
   const dd=document.getElementById('dDesc');
