@@ -4,6 +4,24 @@ import {fmt,cls,sgn,fetchJSON,fetchShard} from './util.js';
 import {Chart} from './chart.js';
 import {orderedList} from './list.js';
 
+/* 交易四字段条（2026-12-02 用户要求）：自由流通市值 / 成交额 / 换手率 / 真实换手率。
+   口径：市值＝收盘价×free_float_shares；真实换手＝volume÷free_float_shares（剔除锁定筹码）；
+   换手率＝volume÷float_a_shares（东财 f61）。三者分母不同，必须并列不可互相替代。 */
+function renderTrade(x){
+  const box=document.getElementById('dTrade');if(!box)return;
+  const cell=(lab,val,tip)=>`<div class="tc" title="${tip}"><span class="tc-l">${lab}</span><span class="tc-v">${val}</span></div>`;
+  const cap=x.free_cap==null?'缺':fmt(x.free_cap,2)+' 亿';
+  const amt=x.amt==null?'缺':fmt(x.amt,2)+' 亿';
+  const turn=x.turn==null?'缺':fmt(x.turn,2)+'%';
+  const fturn=x.free_turn==null?'缺':fmt(x.free_turn,2)+'%';
+  box.innerHTML='<div class="trade-strip">'
+    +cell('自由流通市值',cap,'收盘价 × free_float_shares（PIT），剔除大股东／高管锁定筹码；不是总市值')
+    +cell('成交额',amt,'当日 amount 湖内精确值（元），展示除以 1e8 为亿元')
+    +cell('换手率',turn,'volume ÷ float_a_shares（PIT），东财 f61 口径')
+    +cell('真实换手率',fturn,'volume ÷ free_float_shares（PIT），剔除锁定筹码后的真实换手；缺股本标缺不填 0')
+    +'</div>';
+}
+
 const NOTE_DAILY='不复权日线 · 上K线／下成交量（百万股）· 成交额为湖内精确值（amount 元）';
 const NOTE_MONTH='前复权月线 · 上K线／下成交额（亿元）· 开＝月首日／收＝月末日';
 const ZOOM_HINT='　·　左右拖动平移、滚轮/双指捏合缩放（范围越小K线越大），双指捏合缩放 K 线；rps-review 同款交互 · 点均线开关切换 MA5/10/20/60/120/250 · ←/→ 键翻上/下一个标的';
@@ -141,6 +159,7 @@ function renderHead(x){
     meta=`${esc(x.layer||'')} · 涨跌 <span class="${cls(x.chg)}">${sgn(x.chg)}%</span> · 换手 ${fmt(x.turn,1)}% · ÷阈值 ${fmt(x.thr,1)}× · 距高 ${sgn(x.dist_high)}% · 回撤 ${sgn(x.drawdown)}% · 额 ${fmt(x.amt)}亿`+(x.concept?`<br>${esc(x.concept)}`:'');
   }
   document.getElementById('dMeta').innerHTML=meta;
+  renderTrade(x);
   const kp=document.getElementById('dKpis');
   if(!isP&&ind&&ind.close!=null){
     kp.innerHTML=`<div class="kpis">${[['现价',fmt(ind.close,2),''],['距250日高',sgn(ind.dist),cls(-ind.dist)],['压缩度',fmt(ind.comp,2),''],['启动度',fmt(ind.start,2),''],['吸筹比',fmt(ind.absorb,2),''],['综合分',fmt(ind.score,1),'']].map(a=>`<div class="kpi"><div class="lab">${a[0]}</div><div class="val ${a[2]}">${a[1]}</div></div>`).join('')}</div>`;

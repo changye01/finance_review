@@ -256,6 +256,9 @@ function showArticle(){return showDoc('article');}
 const LEARN={items:null,cur:null,cat:'全部'};
 async function showLearn(){
   const box=document.getElementById('articleWrap');if(!box)return;
+  // 修复缓存串台：showDoc 用 dataset.key 判断是否需要重渲染，learn 走独立分支必须登记 key，
+  // 否则「复盘文章→学习文章→复盘文章」时 key 仍是 article，showDoc 短路 return 导致停留在学习文章。
+  box.dataset.key='learn';box.dataset.loaded='1';
   if(!LEARN.items){
     box.innerHTML='<div class="loading">学习文章载入中…</div>';
     try{

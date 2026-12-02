@@ -85,6 +85,11 @@ table.lst td.mono{font-family:ui-monospace,Menlo,monospace}
 .kpi{background:var(--surface2);border-radius:6px;padding:7px 8px}
 .kpi .lab{color:var(--ink3);font-size:9.5px;margin-bottom:2px;white-space:nowrap}
 .kpi .val{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+/* 交易四字段条（2026-12-02）：市值／成交额／换手率／真实换手率，分母不同故并列 */
+.trade-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 2px;max-width:760px}
+.trade-strip .tc{background:var(--surface2);border-radius:6px;padding:7px 8px;display:flex;flex-direction:column;gap:2px}
+.trade-strip .tc-l{color:var(--ink3);font-size:9.5px;white-space:nowrap}
+.trade-strip .tc-v{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
 .pos{color:var(--up)!important}.neg{color:var(--down)!important}
 .detail-desc{margin-top:12px;padding:11px 13px;background:var(--surface2);border-radius:7px;color:var(--ink2);font-size:11.5px;line-height:1.75}
 .detail-desc:empty{display:none}
@@ -137,7 +142,7 @@ table.lst td.mono{font-family:ui-monospace,Menlo,monospace}
 .tl-detail{color:var(--ink3);font-size:10px;margin-top:2px;font-family:ui-monospace,Menlo,monospace}
 .tl-empty{color:var(--ink3);font-size:11px;padding:6px 0}
 @media(max-width:1000px){.layout{grid-template-columns:1fr}.scroll{max-height:46vh;min-height:200px}.ov-body{max-height:none;min-height:0}}
-@media(max-width:560px){.wrap{padding:16px 12px 50px}h1{font-size:17px}.tab{padding:6px 10px;font-size:11.5px}.kpis{grid-template-columns:repeat(3,1fr)}table.lst{font-size:11px}table.lst td,table.lst thead th{padding:6px 7px}}
+@media(max-width:560px){.wrap{padding:16px 12px 50px}h1{font-size:17px}.tab{padding:6px 10px;font-size:11.5px}.kpis{grid-template-columns:repeat(3,1fr)}.trade-strip{grid-template-columns:repeat(2,1fr)}table.lst{font-size:11px}table.lst td,table.lst thead th{padding:6px 7px}}
 
 /* ── 当日分时（2026-11-24 新增）── */
 .mn-hint{color:var(--ink3);font-size:11.5px;margin-left:auto;font-family:ui-monospace,Menlo,monospace}
