@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>昇腾训练侧产业链梳理 · 2026-12-02</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --ink:#1d2129; --sub:#6b7280; --line:#e5e7eb;
+    --up:#c0392b; --down:#159957; --accent:#1a56a8; --warn:#b45309; --warnbg:#fff8ed;
+    --chip:#f0f3f8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.7;font-size:15px}
+  .wrap{max-width:1060px;margin:0 auto;padding:32px 22px 64px}
+  h1{font-size:27px;margin:0 0 6px;letter-spacing:.5px}
+  .meta{color:var(--sub);font-size:13px;margin-bottom:24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:22px 24px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+  h2{font-size:19px;margin:0 0 14px;padding-left:11px;border-left:4px solid var(--accent)}
+  h3{font-size:15px;margin:18px 0 8px;color:var(--accent)}
+  p{margin:8px 0}
+  .tldr{background:linear-gradient(135deg,#eef3fb,#f7f9fc);border-left:4px solid var(--accent)}
+  .tldr .lead{font-size:16px;font-weight:600;margin-bottom:10px}
+  .kv{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+  .kv div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;flex:1;min-width:150px}
+  .kv .n{font-size:21px;font-weight:700;color:var(--accent)}
+  .kv .l{font-size:12px;color:var(--sub)}
+  .up{color:var(--up)} .down{color:var(--down)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+  th{background:var(--chip);font-weight:600;color:#374151;white-space:nowrap}
+  tr:hover td{background:#fafbfc}
+  td.code{font-family:ui-monospace,Menlo,monospace;color:var(--sub);white-space:nowrap}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;margin-right:4px;white-space:nowrap}
+  .t-core{background:#fdecea;color:#b52c1f} .t-link{background:#fff2e0;color:#a75a06}
+  .t-cool{background:#e3f4f4;color:#0e7474} .t-supply{background:#eef0f3;color:#5b6470}
+  .t-warn{background:#fff2e0;color:#a75a06}
+  .chart{width:100%;height:390px}
+  .note{font-size:12px;color:var(--sub);margin-top:6px}
+  .warnbox{background:var(--warnbg);border:1px solid #f5dcb0;border-radius:8px;padding:12px 15px;margin:12px 0;font-size:13.5px;color:#7c4a06}
+  .disc{font-size:12px;color:var(--sub);border-top:1px solid var(--line);padding-top:14px;margin-top:8px}
+  .src{font-size:11.5px;color:#9099a6}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 8px;min-height:64px}
+  .tile b{font-size:14px} .tile span{font-size:11.5px;color:var(--sub)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>昇腾训练侧产业链梳理</h1>
+  <div class="meta">主题：预训练唯一国产 · 训练场景标的纠正版　|　数据截至：行情 2026-12-01 收盘（westock-data）、部分标的 2026-12-02 盘中快照（Fuyao MCP）　|　财务：2026Q3　|　生成：2026-12-02</div>
+
+  <div class="card tldr">
+    <div class="lead">结论先行：训练侧 ≠ 造芯片的产能，训推分野只在一件事——是否依赖「超节点 / 万卡集群」</div>
+    <p>950DT 单卡推理性能约为 H200 的 86%、训练差距更大，但 Atlas 950 在万卡集群层面反超，训练性能为上一代 384 超节点的 <b>17 倍</b>（中国移动 64 卡实测，2026-10）。因此"预训练唯一国产"的产业实质是：<b>万卡级预训练唯一国产系统方案</b>，赢在超节点组网，不赢在单卡算力。</p>
+    <p>据此，训练侧标的＝围绕超节点那一圈（整机 / 互联 / 液冷电源）；而晶圆代工、封测、PCB、载板是<b>训推不分化</b>的供给侧，跟着服务器出货量走，不能算训练侧专属。上一版的错位正在于此。</p>
+    <div class="kv">
+      <div><div class="n">1024 卡</div><div class="l">Atlas 950 基本单元</div></div>
+      <div><div class="n">16.3 PB/s</div><div class="l">8192 卡集群内部互联带宽</div></div>
+      <div><div class="n">17×</div><div class="l">训练性能较上代提升</div></div>
+      <div><div class="n">2027</div><div class="l">训练侧真正放量年（950DT 规模供货）</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>一、训练场景 vs 推理场景：分野在哪</h2>
+    <div class="grid2">
+      <div>
+        <h3>训练侧（本文主题）</h3>
+        <p>必须万卡集群 → 价值集中在<b>超节点互联＋高密度散热＋整机交付</b>。单卡算力不是胜负手，把 1024 张卡连成一台逻辑计算机才是。</p>
+        <p class="src">载体：Atlas 850E / 950 超节点，芯片 950DT（测试中，规模供货预计 2026 年底—2027 年初）、960DT（2027Q1）。</p>
+      </div>
+      <div>
+        <h3>推理侧（对照，非本文）</h3>
+        <p>单卡 / 小集群即可 → 价值集中在<b>整机交付、电源、调度、算力租赁</b>。950PR 主打 Prefill，2026 出货目标 75 万片。</p>
+        <p class="src">昨晚 DeepSeek 适配昇腾推理属于这一侧；寒武纪 690 适配字节亦属推理 / 单卡训练侧，与"万卡预训练唯一国产"不是同一命题。</p>
+      </div>
+    </div>
+    <div class="warnbox">⚠️ 关键事实（徐直军，2026-11）：约束是<b>供给不是需求</b>——"能产多少供多少"。950 走不依赖 EUV 的多芯片合封路线，供应受晶圆产能、HBM、封装良率三个变量限制。这条逻辑决定的是"造芯片的人赚钱"，与训练场景标的的解释力不同。</div>
+  </div>
+
+  <div class="card">
+    <h2>二、训练侧产业链拓扑（超节点三层）</h2>
+    <svg viewBox="0 0 1000 340" width="100%" style="max-width:1000px" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#9aa4b2"/></marker>
+      </defs>
+      <rect x="20" y="18" width="960" height="46" rx="8" fill="#1a56a8"/>
+      <text x="500" y="47" text-anchor="middle" fill="#fff" font-size="17" font-weight="600">昇腾超节点 / 万卡集群（训练场景）</text>
+
+      <line x1="500" y1="64" x2="500" y2="94" stroke="#9aa4b2" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="180" y1="94" x2="820" y2="94" stroke="#9aa4b2" stroke-width="2"/>
+      <line x1="180" y1="94" x2="180" y2="112" stroke="#9aa4b2" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="500" y1="94" x2="500" y2="112" stroke="#9aa4b2" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="820" y1="94" x2="820" y2="112" stroke="#9aa4b2" stroke-width="2" marker-end="url(#ar)"/>
+
+      <rect x="40" y="114" width="280" height="150" rx="9" fill="#fdecea" stroke="#f3b6ae"/>
+      <text x="180" y="140" text-anchor="middle" font-size="15" font-weight="700" fill="#b52c1f">① 超节点整机</text>
+      <text x="180" y="165" text-anchor="middle" font-size="12" fill="#8a3a30">训练卡直接载体 · 订单最先落地</text>
+      <text x="58" y="192" font-size="12.5" fill="#5b2a25">高新发展(华鲲振宇) 000628</text>
+      <text x="58" y="214" font-size="12.5" fill="#5b2a25">神州数码(神州鲲泰) 000034</text>
+      <text x="58" y="236" font-size="12.5" fill="#5b2a25">拓维信息(兆瀚) 002261</text>
+      <text x="58" y="258" font-size="12.5" fill="#5b2a25">慧博云通(宝德) 301316 · 烽火 600498</text>
+
+      <rect x="360" y="114" width="280" height="150" rx="9" fill="#fff2e0" stroke="#f0cf9a"/>
+      <text x="500" y="140" text-anchor="middle" font-size="15" font-weight="700" fill="#a75a06">② 超节点互联</text>
+      <text x="500" y="165" text-anchor="middle" font-size="12" fill="#8a5410">训练真正卡点 · 价值量弹性最大</text>
+      <text x="378" y="192" font-size="12.5" fill="#6b440c">华丰科技(224G) 688629 · 哈勃持股</text>
+      <text x="378" y="214" font-size="12.5" fill="#6b440c">盛科通信(交换芯片) 688702</text>
+      <text x="378" y="236" font-size="12.5" fill="#6b440c">华工科技(光引擎) 000988</text>
+      <text x="378" y="258" font-size="12.5" fill="#6b440c">光库科技(MEMS光交换) 300620</text>
+
+      <rect x="680" y="114" width="280" height="150" rx="9" fill="#e3f4f4" stroke="#a8dcdc"/>
+      <text x="820" y="140" text-anchor="middle" font-size="15" font-weight="700" fill="#0e7474">③ 液冷 / 高功率电源</text>
+      <text x="820" y="165" text-anchor="middle" font-size="12" fill="#155c5c">单 NPU 950W · 物理刚需</text>
+      <text x="698" y="192" font-size="12.5" fill="#125454">申菱环境(CDU) 301018</text>
+      <text x="698" y="214" font-size="12.5" fill="#125454">英维克(全链条) 002837</text>
+      <text x="698" y="236" font-size="12.5" fill="#125454">科华数据(HVDC) 002335</text>
+      <text x="698" y="258" font-size="12.5" fill="#125454">杰华特(DrMOS) 688141 · 未兑现</text>
+
+      <rect x="20" y="290" width="960" height="38" rx="7" fill="#f0f3f8" stroke="#d9dee6"/>
+      <text x="500" y="314" text-anchor="middle" font-size="12.5" fill="#5b6470">训推不分化 · 供给侧（不计入训练侧专属）：中芯国际 688981 · 长电科技 600584 · 通富微电 002156 · 沪电股份 002463 · 深南电路 002916 · 生益科技 600183</text>
+    </svg>
+    <div class="note">归类依据＝公开业务描述，属定性归类，<b>未逐只核实营收占比</b>；订单 / 份额数据多为产业口径，需以公司公告为准。</div>
+  </div>
+
+  <div class="card">
+    <h2>三、环节强弱：近 20 日涨幅（区分资金偏好）</h2>
+    <div id="c1" class="chart"></div>
+    <div class="note">来源：westock-data 行情快照，chg_20d 字段，截至 2026-12-01 收盘。红＝涨，绿＝跌（仅显示有该字段的标的）。<b>互联环节华丰科技 +112.85% 显著领先</b>——资金已把"超节点互联"当作训练侧主线在交易。</div>
+    <h3>各环节近 20 日涨幅中位数</h3>
+    <div id="c2" class="chart" style="height:260px"></div>
+    <div class="note">中位数按环节内样本计算（整机 7 只、互联 1 只、液冷 2 只、供给侧 8 只）。互联仅 1 只样本，中位数＝个案，不代表环节整体。</div>
+  </div>
+
+  <div class="card">
+    <h2>四、估值位置：预期已跑在业绩前面</h2>
+    <div id="c3" class="chart"></div>
+    <div class="note">来源：PE-TTM，westock-data 截至 2026-12-01；高新发展 122.9× 引自产业报道，需核实。软通动力、盛科通信、杰华特 PE 为负（亏损），不入图。四川长虹 797.7×、拓维 604.6×、慧博 304.4× 等高估值隐含"产能顺利释放＋份额格局不变"两个强假设。</div>
+  </div>
+
+  <div class="card">
+    <h2>五、训练侧标的明细（分环节）</h2>
+
+    <h3><span class="tag t-core">① 超节点整机</span>训练卡直接载体，订单最先落地，但净利率最薄</h3>
+    <table>
+      <thead><tr><th>标的</th><th>代码</th><th>训练侧角色</th><th>受益验证（2026Q3 / 订单）</th><th>收盘价 / 涨跌</th><th>PE(TTM)</th></tr></thead>
+      <tbody>
+        <tr><td>高新发展</td><td class="code">000628</td><td>控股华鲲振宇，"天宫"服务器；通州首套 950DT 商用局点核心 OEM</td><td><span class="tag t-warn">纠偏</span>"控股70%"错误——2024-04 已终止收购，现成都高投持约 48.59%，属资产注入<b>预期</b></td><td>55.79 <span class="up">+6.63%</span><span class="src"> (12-02)</span></td><td>122.9×<span class="src">*</span></td></tr>
+        <tr><td>神州数码</td><td class="code">000034</td><td>神州鲲泰整机＋全国总代；中标移动超节点 2048 卡</td><td><b>唯一合同＋财报双验证</b>：8.70 亿 950DT 项目合同＋移动中标超 13 亿；但算力净利率仅 <b>1.2%</b></td><td>23.79 <span class="up">+1.28%</span></td><td>38.2×</td></tr>
+        <tr><td>拓维信息</td><td class="code">002261</td><td>湘江鲲鹏"兆瀚"384 超节点量产</td><td>H1 智算收入 1.90 亿（占 14.5%）；<span class="tag t-warn">纠偏</span>"90-100 亿订单"已被公司否认</td><td>27.91 <span class="up">+10.01%</span></td><td>604.6×</td></tr>
+        <tr><td>慧博云通</td><td class="code">301316</td><td>拟收购宝德计算 65.47%（鲲鹏整机 / 昇腾部件优选级）</td><td>事件驱动：重组<b>仍在审核</b>，未合并报表，节奏取决于审批</td><td>51.31 <span class="up">+10.63%</span></td><td>304.4×</td></tr>
+        <tr><td>烽火通信</td><td class="code">600498</td><td>控股子公司长江计算，超节点服务器</td><td>依托运营商存量资源拿单，偏稳非快</td><td>29.49 <span class="down">-1.70%</span></td><td>168.4×</td></tr>
+        <tr><td>浪潮信息</td><td class="code">000977</td><td>元脑 SD200 超节点兼容昇腾 950 集群</td><td>英伟达＋昇腾双路线，昇腾纯度不高</td><td>50.47 <span class="up">+3.78%</span><span class="src"> (12-02)</span></td><td>—</td></tr>
+        <tr><td>广电运通</td><td class="code">002152</td><td>控股广电五舟（45.36%）切入昇腾整机</td><td>底色金融机具，算力第二曲线，弹性传导最弱；股息率 5.51%</td><td>8.53 <span class="down">-2.74%</span></td><td>28.0×</td></tr>
+        <tr><td>四川长虹</td><td class="code">600839</td><td>基金间接参股华鲲振宇约 2%，自身代工</td><td>"影子股"弹性易高估</td><td>6.92 <span class="down">-5.08%</span></td><td>797.7×</td></tr>
+        <tr><td>软通动力</td><td class="code">301236</td><td>软通华方，昇腾服务器＋生态适配</td><td>前三季仍亏损，软硬协同逻辑成立但未兑现</td><td>37.85 <span class="down">-6.50%</span></td><td>亏损</td></tr>
+      </tbody>
+    </table>
+
+    <h3><span class="tag t-link">② 超节点互联</span>训练相对推理多出来的、不可替代的价值</h3>
+    <table>
+      <thead><tr><th>标的</th><th>代码</th><th>训练侧角色</th><th>受益验证</th><th>收盘价 / 涨跌</th><th>估值</th></tr></thead>
+      <tbody>
+        <tr><td>华丰科技</td><td class="code">688629</td><td>224G 高速背板连接器华为一供，份额 <b>60%+</b>，哈勃持股，配套 6.4T NPO Socket</td><td>前三季营收 20.53 亿（+43.0%），但归母 1.96 亿<b>（-12.0%）</b>、Q3 单季 -32.2%——收入涨、利润降</td><td>131.10 <span class="down">-1.48%</span></td><td>185.0×</td></tr>
+        <tr><td>盛科通信</td><td class="code">688702</td><td>12.8T / 25.6T 以太网交换芯片，集群扩容必需</td><td>已进客户量产应用，但仍亏损——组网必需、业绩未兑现</td><td>235.40 <span class="up">+5.06%</span><span class="src"> (12-02)</span></td><td>亏损</td></tr>
+        <tr><td>华工科技</td><td class="code">000988</td><td>灵衢协议专用光引擎、硅光，跨柜互联核心器件</td><td>NPO 形态变化方向受益（见风险节）</td><td>79.11 <span class="up">+10.00%</span><span class="src"> (12-02)</span></td><td>—</td></tr>
+        <tr><td>光库科技</td><td class="code">300620</td><td>MEMS 光开关用于 Atlas 950 光电路交换</td><td>光交换形态受益，需核实营收占比</td><td>211.69 <span class="up">+4.95%</span><span class="src"> (12-02)</span></td><td>—</td></tr>
+      </tbody>
+    </table>
+
+    <h3><span class="tag t-cool">③ 液冷 / 高功率电源</span>逻辑最硬：不依赖单一客户招标</h3>
+    <table>
+      <thead><tr><th>标的</th><th>代码</th><th>训练侧角色</th><th>受益验证 / 提示</th><th>收盘价 / 涨跌</th><th>PE(TTM)</th></tr></thead>
+      <tbody>
+        <tr><td>申菱环境</td><td class="code">301018</td><td>Atlas 整机柜 CDU 主力供应商之一，与华为合作超十年</td><td>冷板→CDU→系统集成全栈；估值已充分反映预期</td><td>68.98 <span class="down">-1.06%</span></td><td>123.8×</td></tr>
+        <tr><td>英维克</td><td class="code">002837</td><td>液冷全链条（冷板、快换接头、Manifold、CDU、冷源）</td><td><span class="tag t-warn">纠偏</span>"英伟达核心供应商"标签 2026-04 被上海证券报质疑，实为 MGX 生态部件名单，属叙事溢价</td><td>37.54 <span class="up">+1.46%</span></td><td>97.7×</td></tr>
+        <tr><td>科华数据</td><td class="code">002335</td><td>HVDC / 高功率电源方向代表</td><td>股息率 1.43%</td><td>—</td><td>32.5×</td></tr>
+        <tr><td>杰华特</td><td class="code">688141</td><td>券商称昇腾 GPU DrMOS 一供，Q4 上量</td><td>公司仍亏损、PB 32.9×，弹性大、兑现未验证</td><td>78.88 <span class="up">+5.17%</span><span class="src"> (12-02)</span></td><td>亏损</td></tr>
+      </tbody>
+    </table>
+
+    <h3><span class="tag t-supply">附：供给侧（训推不分化，<b>不计入</b>训练侧专属）</h3>
+    <table>
+      <thead><tr><th>标的</th><th>代码</th><th>角色</th><th>2026Q3 财务验证</th><th>收盘价 / 涨跌</th><th>PE(TTM)</th></tr></thead>
+      <tbody>
+        <tr><td>中芯国际</td><td class="code">688981</td><td>950 系列 N+2/N+3 代工，产能分配决定出货上限</td><td>归母 73.1 亿（+91.6%），营收 606.2 亿（+22.4%），产能利用率 97.3%</td><td>131.00 <span class="down">-3.45%</span></td><td>131.4×</td></tr>
+        <tr><td>长电科技</td><td class="code">600584</td><td>主力封测，XDFOI Chiplet</td><td>归母 16.17 亿（+69.6%）；投资计划 110.1→182.0 亿扩产最积极</td><td>59.52 <span class="up">+2.90%</span></td><td>47.8×</td></tr>
+        <tr><td>通富微电</td><td class="code">002156</td><td>封测主力之一</td><td>规模扩张，封测环节估值最低</td><td>43.84 <span class="down">-0.68%</span></td><td>20.4×</td></tr>
+        <tr><td>沪电股份 / 深南电路 / 胜宏科技 / 生益科技</td><td class="code">002463 / 002916 / 300476 / 600183</td><td>高多层高速板、覆铜板</td><td>跟着服务器出货量线性受益，不因训练 / 推理分化</td><td>90.24 <span class="down">-5.90%</span> / 248.05 <span class="up">+0.26%</span> / 137.80 <span class="down">-5.53%</span> / 74.18 <span class="down">-0.88%</span></td><td>26.0× / 33.3× / 30.4× / 23.7×</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>六、风险与伪受益识别</h2>
+    <div class="warnbox"><b>1. 技术路线会反噬名单。</b>NPO 让单节点少用 4.8 万只 800G 可插拔光模块，灵衢 LinkBlade"零电缆"设计让 4096 卡超节点省掉 196 公里铜缆。"昇腾出货翻倍、所有配套翻倍"是错的——钱从"可插拔"流向"共封装"、从"线"流向"板"，受益名单每年要重排。</div>
+    <div class="warnbox"><b>2. 收入 ≠ 利润。</b>神州数码算力收入 +111.7% 但净利仅 +34.9%、净利率 1.2%；华丰科技收入 +43% 而归母 -12%。整机 / 配套环节毛利率、应收账款、经营性现金流比营收增速更重要。</div>
+    <div class="warnbox"><b>3. 传闻密度极高，三条硬伤必须剔除：</b>高新发展"控股70%"、拓维信息"90-100亿订单"、英维克"英伟达核心供应商"——均已被更正 / 否认 / 质疑，不可作为论据。另：证通电子合作落在鸿蒙而非昇腾，常山北明属鲲鹏生态总包，不应混入训练侧名单。</div>
+    <div class="warnbox"><b>4. 时间差风险。</b>训练侧真正放量在 2027 年（950DT 规模供货 2026 年底—2027 年初、960DT 2027Q1）。2026Q4—2027Q1 是"预期无法被财报证伪也无法证实"的空窗，最容易被情绪反复炒作、也最容易在业绩披露期回撤。</div>
+  </div>
+
+  <div class="card">
+    <h2>七、验证指标与优先研究顺序</h2>
+    <p><b>验证指标（只看这三条，不看"又签了谁"）：</b></p>
+    <p>① 950DT 实际交付量（首套商用局点已在北京通州落成，2026-09-29）；<br>② 中芯国际 / 长电科技扩产落地进度；<br>③ 昇腾相关收入在上市公司报表中的占比是否首次突破 5%。</p>
+    <p><b>优先研究顺序：</b>互联（卡点，弹性最大）→ 超节点整机（订单验证，利润率薄）→ 液冷电源（逻辑硬，估值贵）。供给侧作为"确定性底仓"单独看，不混进训练侧叙事。软件生态 / 算力租赁属拐点型与周期型，不宜用训练侧框架衡量。</p>
+  </div>
+
+  <div class="card disc">
+    <p class="src">数据来源：行情 westock-data（2026-12-01 收盘，chg_20d / PE-TTM 字段）；部分标的 2026-12-02 盘中快照 Fuyao MCP；产业事实据科技日报（2026-10-04）、中国网（2026-09-20）、上海证券报、腾讯新闻（2026-11-30 / 12-02）、同花顺财经（2026-10-29）等公开报道，非一手来源，需核实原文。财务数据为 2026Q3。定性归类未逐只核实营收占比。</p>
+    <p><b>免责声明</b>：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。</p>
+  </div>
+
+</div>
+
+<script>
+var c1 = echarts.init(document.getElementById('c1'));
+var d1 = [
+  {value:112.85,itemStyle:{color:'#d97706'}},
+  {value:78.66,itemStyle:{color:'#c0392b'}},
+  {value:39.80,itemStyle:{color:'#c0392b'}},
+  {value:33.41,itemStyle:{color:'#c0392b'}},
+  {value:28.29,itemStyle:{color:'#8a919e'}},
+  {value:26.53,itemStyle:{color:'#8a919e'}},
+  {value:20.95,itemStyle:{color:'#8a919e'}},
+  {value:20.01,itemStyle:{color:'#8a919e'}},
+  {value:17.60,itemStyle:{color:'#c0392b'}},
+  {value:16.82,itemStyle:{color:'#c0392b'}},
+  {value:15.84,itemStyle:{color:'#0e7474'}},
+  {value:15.49,itemStyle:{color:'#8a919e'}},
+  {value:15.11,itemStyle:{color:'#c0392b'}},
+  {value:13.93,itemStyle:{color:'#8a919e'}},
+  {value:12.30,itemStyle:{color:'#8a919e'}},
+  {value:5.27,itemStyle:{color:'#0e7474'}},
+  {value:0.42,itemStyle:{color:'#8a919e'}},
+  {value:0.35,itemStyle:{color:'#c0392b'}}
+];
+var n1 = ['华丰科技(互联)','慧博云通(整机)','四川长虹(整机)','拓维信息(整机)','中芯国际(供给)','长电科技(供给)','深南电路(供给)','兴森科技(供给)','神州数码(整机)','软通动力(整机)','申菱环境(液冷)','沪电股份(供给)','烽火通信(整机)','通富微电(供给)','胜宏科技(供给)','英维克(液冷)','生益科技(供给)','广电运通(整机)'];
+c1.setOption({
+  tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:'{b}: {c}%'},
+  grid:{left:130,right:40,top:10,bottom:30},
+  xAxis:{type:'value',name:'近20日涨幅(%)',axisLine:{lineStyle:{color:'#c9ced6'}}},
+  yAxis:{type:'category',data:n1,axisLabel:{fontSize:11},inverse:true},
+  series:[{name:'近20日涨幅',type:'bar',data:d1,barWidth:'62%',label:{show:true,position:'right',formatter:'{c}%',fontSize:10}}]
+});
+
+var c2 = echarts.init(document.getElementById('c2'));
+c2.setOption({
+  tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:'{b}: {c}%'},
+  grid:{left:80,right:50,top:14,bottom:30},
+  xAxis:{type:'value',name:'中位数(%)'},
+  yAxis:{type:'category',data:['液冷(2只)','整机(7只)','供给侧(8只)','互联(1只)'],axisLabel:{fontSize:12}},
+  series:[{
+    type:'bar',
+    data:[
+      {value:10.56,itemStyle:{color:'#0e7474'}},
+      {value:17.60,itemStyle:{color:'#c0392b'}},
+      {value:17.75,itemStyle:{color:'#8a919e'}},
+      {value:112.85,itemStyle:{color:'#d97706'}}
+    ],
+    barWidth:'50%',
+    label:{show:true,position:'right',formatter:'{c}%',fontSize:11}
+  }]
+});
+
+var c3 = echarts.init(document.getElementById('c3'));
+var n3 = ['四川长虹','拓维信息','慧博云通','华丰科技','烽火通信','中芯国际','申菱环境','高新发展*','兴森科技','英维克','长电科技','神州数码','深南电路','科华数据','生益科技','沪电股份','通富微电'];
+var v3 = [797.7,604.6,304.4,185.0,168.4,131.4,123.8,122.9,117.3,97.7,47.8,38.2,33.3,32.5,23.7,26.0,20.4];
+var d3 = [];
+for (var i=0;i<v3.length;i++){
+  var col = v3[i]>=100 ? '#c0392b' : (v3[i]>=50 ? '#d97706' : '#159957');
+  d3.push({value:v3[i],itemStyle:{color:col}});
+}
+c3.setOption({
+  tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:'{b}: {c}×'},
+  grid:{left:100,right:50,top:10,bottom:30},
+  xAxis:{type:'value',name:'PE-TTM(倍)'},
+  yAxis:{type:'category',data:n3,axisLabel:{fontSize:11},inverse:true},
+  series:[{name:'PE-TTM',type:'bar',data:d3,barWidth:'60%',label:{show:true,position:'right',formatter:'{c}×',fontSize:10}}]
+});
+
+window.addEventListener('resize',function(){
+  c1.resize(); c2.resize(); c3.resize();
+});
+</script>
+</body>
+</html>
