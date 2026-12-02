@@ -194,6 +194,7 @@ function renderHead(x){
       +`<div class="dd-nums"><span>窗口涨幅 <b>${fmt(x.win_gain,1)}%</b></span><span>周转 <b>${fmt(x.rounds,2)} 次</b></span><span>放大 <b>${fmt(x.mult,1)}×</b></span><span>振幅 <b>${fmt(x.amp_mult,2)}×</b></span><span>上-下影 <b>${fmt(x.up_sh,2)}</b></span></div>`;
   }else{
     const rows=[];
+    if(x.first5)rows.push(`<div class="dd-row"><b>首次进5分</b><span>${esc(x.first5)}</span></div>`);
     if(x.action)rows.push(`<div class="dd-row"><b>操作建议</b><span>${esc(x.action)}</span></div>`);
     if(x.shape)rows.push(`<div class="dd-row"><b>形态归档</b><span>${esc(x.shape)}</span></div>`);
     const nums=[];

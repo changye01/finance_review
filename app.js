@@ -9,7 +9,7 @@ const LAYER_TIP={A:'四条准入全过：5分 / 回撤<30% / 周转≥2× / 距�
 const PROBE_TIP='v5-noqx 启动探针 · 45日窗 · 严格T+5 · 固定只显示信号日在最近一个月内的标的。命中＝「从静默转放量」的形态候选，证据弱于五条打分，不表示可买、不是量化主控标的。⚠️「⚪已过参与窗口」仅作复盘。点标的在新页看日线，可切月线。';
 const FOUR_TIP='4 分票＝五条打分缺一条，是「差一条就够」的观察池，不是可买名单：不分层、不进 A/B/C 池、不与 5 分合并计数。🆕首达按今天之前最近一期扫描产物比对；「缺」列编号＝①成交额放大<6× ②筹码周转<3次 ③振幅<1.7× ④主升段不在第1/2段 ⑤上影≥下影不成立。首达 4 分≠首达 5 分，不按 5 分的收益结论外推。∩探针＝该票同时在 t_45 探针 T 表；两者共用同一根启动 K 线，是同源标注、不是两个独立证据的互相确认。';
 const MISS_NAME={'①':'①放大','②':'②周转','③':'③振幅','④':'④主升段','⑤':'⑤上影'};
-const COLS={pool:[{k:'layer',t:'层',f:0},{k:'name',t:'标的',f:0},{k:'chg',t:'涨跌',f:1},{k:'turn',t:'换手',f:1},{k:'thr',t:'÷阈值',f:1},{k:'dist_high',t:'距高',f:1},{k:'drawdown',t:'回撤',f:1},{k:'amt',t:'额',f:1}],four:[{k:'fresh',t:'首达',f:0},{k:'name',t:'标的',f:0},{k:'miss',t:'缺',f:0},{k:'win_gain',t:'窗口涨幅',f:1},{k:'mult',t:'放大',f:1},{k:'rounds',t:'周转',f:1},{k:'amp_mult',t:'振幅',f:1},{k:'turn',t:'换手',f:1},{k:'drawdown',t:'回撤',f:1}],probe:[{k:'dist',t:'距今',f:0},{k:'name',t:'标的',f:0},{k:'date',t:'信号日',f:0},{k:'chg',t:'涨幅',f:1},{k:'mult',t:'放大',f:1},{k:'turn',t:'换手',f:1},{k:'band',t:'窗口',f:0},{k:'state',t:'状态',f:0}]};
+const COLS={pool:[{k:'layer',t:'层',f:0},{k:'name',t:'标的',f:0},{k:'first5',t:'进5分',f:0},{k:'chg',t:'涨跌',f:1},{k:'turn',t:'换手',f:1},{k:'thr',t:'÷阈值',f:1},{k:'dist_high',t:'距高',f:1},{k:'drawdown',t:'回撤',f:1},{k:'amt',t:'额',f:1}],four:[{k:'fresh',t:'首达',f:0},{k:'name',t:'标的',f:0},{k:'miss',t:'缺',f:0},{k:'win_gain',t:'窗口涨幅',f:1},{k:'mult',t:'放大',f:1},{k:'rounds',t:'周转',f:1},{k:'amp_mult',t:'振幅',f:1},{k:'turn',t:'换手',f:1},{k:'drawdown',t:'回撤',f:1}],probe:[{k:'dist',t:'距今',f:0},{k:'name',t:'标的',f:0},{k:'date',t:'信号日',f:0},{k:'chg',t:'涨幅',f:1},{k:'mult',t:'放大',f:1},{k:'turn',t:'换手',f:1},{k:'band',t:'窗口',f:0},{k:'state',t:'状态',f:0}]};
 const ORDER=['A','B','C','恢复观察','掉出预筛','4分回榜'];
 
 let M=null,view='pool',curLayer='__all',probeFilter='all',sortKey=null,sortDir=1,query='';
@@ -31,6 +31,7 @@ function cell(x,c){
     return `${b}${x.name}<br><span style="color:var(--ink3);font-size:10px">${x.code}${sg?' · 探针 '+esc(sg):''}</span>${cp}`;
   }
   if(c.k==='fresh')return v?'<span class="chip-new">🆕</span>':'';
+  if(c.k==='first5')return v?`<span class="mono">${esc(String(v).slice(5))}</span>`:'—';
   if(c.k==='miss')return v?`<span class="miss-tag" title="${esc(MISS_NAME[v]||v)}">缺 ${esc(v)}</span>`:'—';
   if(c.k==='band')return `<span class="band-tag ${bandCls(v)}">${v||'—'}</span>`;
   if(c.k==='layer'||c.k==='state'||c.k==='date'||c.k==='seg')return v||'—';
