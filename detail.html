@@ -22,7 +22,14 @@ body{touch-action:manipulation;overflow-x:hidden}
 .ma-lg i{width:9px;height:9px;border-radius:2px;display:inline-block;opacity:.45}
 .ma-lg.on{color:var(--ink);border-color:#3d4a63;background:rgba(255,255,255,.05)}
 .ma-lg.on i{opacity:1}
-@media(max-width:560px){.dt-wrap{padding:14px 12px 50px}.dt-head .dn{font-size:18px}}
+/* 窄屏：按钮组另起一行，让研判介绍占满整行宽度，避免被压成 5 行（2026-12-02） */
+@media(max-width:560px){
+  .dt-wrap{padding:14px 12px 50px}
+  .dt-head .dn{font-size:18px}
+  .dt-head>div:first-child{flex:1 1 100%;min-width:0}
+  .dt-head>div:last-child{flex:1 1 100%;justify-content:flex-start;margin-top:2px}
+  .dt-head .sub2{font-size:11.5px;line-height:1.6}
+}
 </style>
 </head>
 <body>
