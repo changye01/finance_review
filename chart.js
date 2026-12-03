@@ -73,7 +73,12 @@ export class Chart{
       crosshair:{mode:CrosshairMode.Normal,
                  vertLine:{color:'#5a6b8c',width:1,style:2,labelBackgroundColor:'#334155'},
                  horzLine:{color:'#5a6b8c',width:1,style:2,labelBackgroundColor:'#334155'}},
-      rightPriceScale:{borderColor:GRID,minimumWidth:narrow?52:62,scaleMargins:{top:0.08,bottom:0.08}},
+      // 2026-12-04 用户「调整为相同宽度」：主副图价格轴**固定同宽**。
+      // 原写法 minimumWidth 只是下限（窄屏 52），实际宽度按标签内容自适应：
+      // 副图量能标签「400.00」比主图「6.11」宽 → 副图轴 62、主图轴 52，
+      // 绘图区差 10px，量柱与 K 线、光标竖线就错位。定死成同一个值即对齐。
+      // 68 / 56 都大于池内实际标签宽度（最长约「700.00」），两侧必然同宽。
+      rightPriceScale:{borderColor:GRID,minimumWidth:68,scaleMargins:{top:0.08,bottom:0.08}},
       timeScale:{borderColor:GRID,timeVisible:false,secondsVisible:false,rightOffset:RIGHT_OFF,leftOffset:1,
                  ...(narrow?{minBarSpacing:0.5}:{})},
       handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},
