@@ -127,6 +127,14 @@ export class Chart{
     };
     link(this.chart,this.chartSub);
     link(this.chartSub,this.chart);
+    /* 2026-12-03 用户「量能的竖线跟随 K 线显示」：
+       主副图是两个独立 chart，十字光标天然只在鼠标所在那一个图里出现，
+       所以鼠标在主图看 K 线时，量能区没有竖线、看不出对应哪根量柱。
+       这里把主图十字光标按「同一时间」镜像到副图：竖线贯穿两图，
+       且副图横线本来就隐藏（见上方 crosshair 配置），只留一条竖线。
+       单向（主图→副图）是有意为之：副图没订阅回去，不存在回环；
+       鼠标进副图时它自己有原生十字光标，视觉上仍是连续的。 */
+    this._bindCrosshairMirror();
     /* 宽度自适应（观察 box，不观察 chart 内部，避免回环） */
     this._ro=new ResizeObserver(()=>{
       const cw=Math.max(240,this.box.clientWidth||window.innerWidth-40);
@@ -140,6 +148,34 @@ export class Chart{
     //    用户捏合时「整个 K 线框放大」实际是它在改高度，不是页面缩放。
     //    函数保留（改三指或长按可再启用），此处不再绑定。
     // this._bindPinchHeight();
+  }
+  /* 十字光标竖线在主图与量能副图之间双向镜像（2026-12-03 用户「量能的竖线跟随 K 线显示」）。
+     主副图是两个独立 chart，光标天然只出现在鼠标所指的那一个图里；这里按「同一时间」互设，
+     让竖线贯穿两图，看起来像一张图。
+     · 副图横线本来就关掉了，只留竖线；主图横线落在该根收盘价（鼠标在量能区时）。
+     · `busy` 是防回环保险：若某版本 setCrosshairPosition 会反过来发 crosshairMove，这里拦掉。
+     · 时间轴两端可能对不齐（日/月线切换后 _volByTime 随 setData 重建），取不到值时清掉对方光标，
+       不做近似。 */
+  _bindCrosshairMirror(){
+    if(!this.chart||!this.chartSub)return;
+    let busy=false;
+    const clearOther=c=>{try{c.clearCrosshairPosition();}catch(_){}};
+    this.chart.subscribeCrosshairMove(p=>{
+      if(busy)return;
+      if(!p||!p.time||!p.point){clearOther(this.chartSub);return;}
+      const v=this._volByTime?this._volByTime[String(p.time)]:null;
+      if(v==null){clearOther(this.chartSub);return;}
+      busy=true;
+      try{this.chartSub.setCrosshairPosition(v,p.time,this.hist);}catch(_){}finally{busy=false;}
+    });
+    this.chartSub.subscribeCrosshairMove(p=>{
+      if(busy)return;
+      if(!p||!p.time||!p.point){clearOther(this.chart);return;}
+      const c=this._closeByTime?this._closeByTime[String(p.time)]:null;
+      if(c==null){clearOther(this.chart);return;}
+      busy=true;
+      try{this.chart.setCrosshairPosition(c,p.time,this.cs);}catch(_){}finally{busy=false;}
+    });
   }
   /* rps 的 _e()：把 range 钳进 [0, n-1+rightOffset]，跨度至少 MIN_SPAN */
   _clamp(r){
@@ -211,12 +247,16 @@ export class Chart{
     const bars=daily?obj.daily.vol:obj.monthly.amt;
     const mas=daily?(obj.daily.ma||{}):(obj.monthly.ma||{});
     const n=Math.min(dates.length,ohlc.length);if(!n)return;
-    const candles=[],hist=[];
+    const candles=[],hist=[],vmap={},cmap={};
     for(let i=0;i<n;i++){
       const o=ohlc[i];
       candles.push({time:dates[i],open:o[0],close:o[1],low:o[2],high:o[3]});
       hist.push({time:dates[i],value:bars[i]||0,color:o[1]>=o[0]?'rgba(245,34,45,.55)':'rgba(82,196,26,.55)'});
+      // 供光标镜像取值：副图竖线要量能值，主图竖线落在收盘价
+      vmap[String(dates[i])]=bars[i]||0;
+      cmap[String(dates[i])]=o[1];
     }
+    this._volByTime=vmap;this._closeByTime=cmap;
     if(!this.cs){
       this.cs=this.chart.addSeries(CandlestickSeries,{
         // 2026-11-25 用户「红柱改为空心」：阳线填充透明、只留红色边框，
