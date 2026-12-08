@@ -294,6 +294,12 @@ async function renderLearnDoc(file){
     const text=await r.text();
     if(!window.marked)throw new Error('marked 未加载');
     box.innerHTML='<div class="learn-doc"><button class="learn-back">← 返回文章列表</button><div class="md">'+window.marked.parse(text)+'</div></div>';
+    // 原文段（```text 或无语言标记的整段照录）改自动折行，从上到下阅读，不再左右拖；
+    // 有明确语言标记的代码块（bash/python/json/sql/toml…）保留横向滚动，不破坏缩进。
+    box.querySelectorAll('.md pre').forEach(pre=>{
+      const lang=((pre.querySelector('code')||{}).className||'').match(/language-([\w-]+)/);
+      if(!lang||lang[1]==='text') pre.classList.add('md-raw');
+    });
     box.querySelectorAll('table').forEach(t=>{
       if(t.parentElement.classList.contains('md-tw'))return;
       const w=document.createElement('div');w.className='md-tw';

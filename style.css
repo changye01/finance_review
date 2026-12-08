@@ -183,6 +183,9 @@ table.lst td.mono{font-family:ui-monospace,Menlo,monospace}
 .md code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--amber)}
 .md pre{background:var(--surface2);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:12px 0}
 .md pre code{background:none;padding:0;color:var(--ink2)}
+/* 学习文章「原文全文」：整段照录的长文自动折行，从上到下阅读（不再横向滚动）；
+   仅命中 ```text 与无语言标记的 pre，真正的代码块仍走上面的 overflow-x:auto */
+.md pre.md-raw{white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden}
 .md blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid var(--line);color:var(--ink3);background:rgba(255,255,255,.02);border-radius:0 6px 6px 0}
 .md-tw{overflow-x:auto;margin:12px 0;-webkit-overflow-scrolling:touch}
 .md table{border-collapse:collapse;font-size:12.5px;min-width:100%}
