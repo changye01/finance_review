@@ -1,5 +1,6 @@
 /* 主逻辑：列表渲染、分层/探针 tab、排序、搜索、当日概览；点击标的 → 新标签页打开 detail.html */
 import {fmt,cls,sgn,bandCls,fetchJSON} from './util.js';
+import * as EM from './emotion.js';
 import {orderedList} from './list.js';
 
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -146,6 +147,8 @@ function boot(){
   th+=`<div class="tab four" data-v="four" title="4 分速览：五条打分缺一条的观察池">4分 <span class="n">${(M.four||[]).length}</span></div>`;
   th+=`<div class="tab probe" data-v="probe" title="t_45 探针">探针 <span class="n">${(M.probe||[]).length}</span></div>`;
   th+=`<span class="tab-sep"></span>`;
+  th+=`<div class="tab emo" data-v="emotion" title="短线侠情绪：日线 + 当日分时">情绪</div>`;
+  th+=`<span class="tab-sep"></span>`;
   th+=`<div class="tab docgroup" id="docGroup" data-v="__doc" title="复盘文章 / think / 学习文章">文档 <span class="caret">▾</span></div>`;
   th+=`<div class="doc-menu hide" id="docMenu">`
     +`<div class="dm-item" data-v="article">复盘文章</div>`
@@ -163,16 +166,24 @@ function boot(){
     const isDoc=['article','think','learn'].includes(t.dataset.v);
     docGroup.classList.toggle('on',isDoc);
     docGroup.innerHTML=(isDoc?'文档 · '+t.textContent.trim().replace(/\s*[—\d]+$/,''):'文档')+' <span class="caret">▾</span>';
-    view=t.dataset.v;curLayer=t.dataset.l||'__all';sortKey=null;sortDir=1;
+    view=t.dataset.v;const isEmo=view==='emotion';
+    curLayer=t.dataset.l||'__all';sortKey=null;sortDir=1;
     const art=document.getElementById('articleWrap'),lay=document.querySelector('.layout');
+    const emo=document.getElementById('emotionWrap');
     if(view==='article'||view==='think'||view==='learn'){
-      lay.classList.add('hide'); art.classList.remove('hide'); showDoc(view);
+      lay.classList.add('hide'); art.classList.remove('hide'); emo.classList.add('hide'); showDoc(view);
       document.getElementById('tip').textContent = view==='learn'
         ? '学习文章：来自 finance/文章，每次重建看板自动同步最新内容；点标题阅读，支持按分类筛选。'
         : (view==='think' ? 'think 随手记（原样保留换行）' : '最新一期量化标的复盘 MD');
       return;
     }
-    lay.classList.remove('hide'); art.classList.add('hide');
+    if(isEmo){
+      lay.classList.add('hide'); art.classList.add('hide'); emo.classList.remove('hide');
+      document.getElementById('tip').textContent='短线侠情绪：日线全字段 + 当日逐分钟 QX（叠加上一交易日）';
+      EM.mount().catch(e=>{emo.innerHTML='<div class="loading">情绪数据载入失败：'+e.message+'　请刷新重试。</div>';});
+      return;
+    }
+    lay.classList.remove('hide'); art.classList.add('hide'); emo.classList.add('hide');
     setupView();renderList();
   });
   const qi=document.getElementById('q');
@@ -180,7 +191,7 @@ function boot(){
   // URL 参数直进视图（?v=article / think / learn / four / probe），便于分享与测试
   const qp=new URLSearchParams(location.search),dv=qp.get('v');
   if(dv==='learn'&&qp.get('doc')){const d=qp.get('doc');LEARN.cur=d.endsWith('.md')?d:d+'.md';} // ?v=learn&doc=L012 直进某篇
-  if(['article','think','learn','four','probe'].includes(dv)){
+  if(['article','think','learn','four','probe','emotion'].includes(dv)){
     const dt=tabs.querySelector(`.tab[data-v="${dv}"],.dm-item[data-v="${dv}"]`); if(dt) setTimeout(()=>dt.click(),0);
   }
   document.getElementById('listBody').addEventListener('click',e=>{

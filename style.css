@@ -179,8 +179,10 @@ table.lst td.mono{font-family:ui-monospace,Menlo,monospace}
 .md ul,.md ol{margin:9px 0;padding-left:22px}
 .md li{margin:4px 0}
 .md strong{color:var(--ink);font-weight:600}
-.md a{color:var(--blue);text-decoration:none;border-bottom:1px dashed rgba(91,141,239,.5)}
+.md a{color:var(--blue);text-decoration:none;border-bottom:1px dashed rgba(91,141,239,.5);overflow-wrap:anywhere}
 .md code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--amber)}
+/* 行内长链接（如「目标回答」的整条 URL）自动折行，不撑破屏幕；pre 内的代码不受影响 */
+.md :not(pre)>code{overflow-wrap:anywhere}
 .md pre{background:var(--surface2);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:12px 0}
 .md pre code{background:none;padding:0;color:var(--ink2)}
 /* 学习文章「原文全文」：整段照录的长文自动折行，从上到下阅读（不再横向滚动）；
@@ -203,4 +205,106 @@ table.lst td.mono{font-family:ui-monospace,Menlo,monospace}
   .md h1{font-size:18px}.md h2{font-size:16px}.md h3{font-size:14px}
   .md th,.md td{padding:5px 7px;font-size:11.5px}
   .article-wrap{padding:0 0 30px}
+}
+
+/* ── 情绪看板（2026-12-08）────────────────────────────────────
+   tab 与主视图共用 article-wrap 容器；卡片 + 双 canvas + 板块资金。 */
+.tab.emo.on{background:#13a8a8;border-color:#13a8a8;color:#fff}
+.em-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.em-card{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:12px 14px}
+.em-card .k{font-size:11.5px;color:var(--ink3)}
+.em-card .v{font-size:24px;font-weight:650;font-family:ui-monospace,Menlo,monospace;margin:3px 0 1px;letter-spacing:-.5px}
+.em-card .s{font-size:10.5px;color:var(--ink3)}
+.em-card.up .v{color:var(--up)}.em-card.down .v{color:var(--down)}
+.em-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.em-panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.em-ph{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
+.em-ph .em-m{color:var(--ink3);font-size:11px;font-weight:400;font-family:ui-monospace,Menlo,monospace}
+.em-select{background:var(--surface2);border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 8px;font-size:11.5px;font-family:inherit;outline:none;max-width:190px}
+.em-select:focus{border-color:var(--blue)}
+/* 日线容器：与详情页 K 线同款手势（横向拖动 / 滚轮缩放 / 触摸横滑） */
+.em-lwc{width:100%;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.em-panel canvas{display:block;width:100%}
+.em-hint{padding:7px 14px;border-top:1px solid var(--line);color:var(--ink3);font-size:10.5px;line-height:1.6}
+.em-plates{display:grid;grid-template-columns:repeat(2,1fr);gap:0 18px;padding:8px 14px}
+.em-plate{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid rgba(43,53,72,.45);font-size:12px}
+.em-plate .rk{width:18px;color:var(--ink3);font-family:ui-monospace,Menlo,monospace;font-size:11px}
+.em-plate .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.em-plate .vl{color:var(--amber);font-family:ui-monospace,Menlo,monospace}
+.em-plate .zt{color:var(--ink3);font-size:11px;min-width:46px;text-align:right}
+/* 连板梯队联动面板（跟随日线光标） */
+.em-ladder{margin-top:16px}
+.em-ladder.folded .em-ladder-body{display:none}
+.em-lb-toggle{background:transparent;border:1px solid var(--line);color:var(--ink3);border-radius:6px;padding:3px 9px;font-size:11px;font-family:inherit;cursor:pointer}
+.em-lb-toggle:hover{border-color:#3d4a63;color:var(--ink)}
+.em-ladder-body{padding:12px 14px 15px}
+/* 来源信息条 */
+.em-lb-src{display:flex;align-items:center;gap:5px;color:var(--ink3);font-size:11px;padding:2px 0 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.em-lb-src b{color:var(--ink);font-family:ui-monospace,Menlo,monospace;font-size:12px}
+/* 档位行：高标淡红底 + 左侧色条，一眼看出身位层级 */
+.em-lb-row{display:flex;gap:12px;align-items:flex-start;padding:9px 10px;border-bottom:1px solid rgba(43,53,72,.4);border-radius:8px}
+.em-lb-row[data-tier="4"],.em-lb-row[data-tier="5"],.em-lb-row[data-tier="6"],.em-lb-row[data-tier="7"]{background:rgba(245,34,45,.045);box-shadow:inset 3px 0 0 rgba(245,34,45,.45)}
+.em-lb-row[data-tier="3"]{background:rgba(250,173,20,.035);box-shadow:inset 3px 0 0 rgba(250,173,20,.35)}
+/* 板数徽章：按档位着色（红=高标 橙=中位 蓝=二板 灰=首板） */
+.em-lb-lab{flex:0 0 66px;display:flex;align-items:center;gap:6px;padding-top:1px}
+.em-lb-tier{font-weight:700;font-size:11.5px;padding:3px 7px;border-radius:6px;white-space:nowrap;text-align:center;min-width:42px;border:1px solid transparent}
+.em-lb-row[data-tier="4"] .em-lb-tier,.em-lb-row[data-tier="5"] .em-lb-tier,.em-lb-row[data-tier="6"] .em-lb-tier,.em-lb-row[data-tier="7"] .em-lb-tier{background:rgba(245,34,45,.16);color:#ff6b6b;border-color:rgba(245,34,45,.38)}
+.em-lb-row[data-tier="3"] .em-lb-tier{background:rgba(250,173,20,.15);color:#ffc53d;border-color:rgba(250,173,20,.34)}
+.em-lb-row[data-tier="2"] .em-lb-tier{background:rgba(22,119,255,.13);color:#69b1ff;border-color:rgba(22,119,255,.3)}
+.em-lb-row[data-tier="1"] .em-lb-tier,.em-lb-row[data-tier="q"] .em-lb-tier{background:rgba(123,138,165,.12);color:var(--ink2);border-color:var(--line)}
+.em-lb-cnt{font-style:normal;color:var(--ink3);font-size:10px;font-family:ui-monospace,Menlo,monospace}
+/* 票卡：两行结构化，名称为主 / 概念·封单为辅 */
+.em-lb-stocks{display:flex;gap:7px;flex-wrap:wrap;flex:1;min-width:0}
+.em-lb-stock{display:inline-flex;flex-direction:column;gap:3px;background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:5px 8px;transition:border-color .15s,background .15s}
+.em-lb-stock:hover{border-color:#3d4a63;background:#1a2438}
+.es-top{display:flex;align-items:center;gap:6px}
+.es-name{font-weight:650;font-size:12px;color:var(--ink);white-space:nowrap}
+.es-code{font-style:normal;color:var(--ink3);font-family:ui-monospace,Menlo,monospace;font-size:10px}
+.es-badge{font-style:normal;color:var(--amber);background:rgba(250,173,20,.1);border:1px solid rgba(250,173,20,.26);font-size:9.5px;padding:0 4px;border-radius:4px;white-space:nowrap}
+.es-zh{font-style:normal;color:#ff6b6b;background:rgba(245,34,45,.12);border:1px solid rgba(245,34,45,.3);font-size:9.5px;padding:0 4px;border-radius:4px;white-space:nowrap}
+.es-bot{display:flex;align-items:center;gap:6px}
+.es-cp{color:var(--amber);font-size:10px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.es-cp-none{color:var(--ink3)}
+.es-ft{color:var(--ink3);font-size:10px;font-family:ui-monospace,Menlo,monospace}
+.es-fund{color:var(--ink2);font-size:10px;font-family:ui-monospace,Menlo,monospace}
+.em-lb-stock.em-lb-zhaban{opacity:.7;border-style:dashed}
+.em-lb-stock.em-lb-zhaban .es-name{text-decoration:line-through;text-decoration-color:rgba(245,34,45,.65)}
+.em-lb-stocks.em-lb-many{max-height:196px;overflow-y:auto;padding-right:4px}
+.em-lb-empty{color:var(--ink3);font-size:12px;padding:10px 0}
+.em-jj-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+.em-jj{display:flex;align-items:center;gap:5px;background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:11px}
+.em-jj span{color:var(--ink3)}
+.em-jj b{font-family:ui-monospace,Menlo,monospace;color:var(--ink)}
+.em-jj i{font-style:normal;color:var(--ink3);font-size:10.5px}
+.em-note{margin-top:16px;padding:11px 14px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;color:var(--ink3);font-size:11px;line-height:1.7}
+/* ── 情绪看板响应式 ──
+   900px 平板：双图表改单列，梯队徽章收窄、滚动区加高；
+   560px 手机：档位改「徽章独占上行 + 票卡单列占满宽」，避免概念被截断。 */
+@media(max-width:900px){
+  .em-cards{grid-template-columns:repeat(3,1fr)}
+  .em-grid{grid-template-columns:1fr}
+  .em-lb-lab{flex:0 0 56px}
+  .em-lb-stocks.em-lb-many{max-height:230px}
+  .em-jj{min-width:0}
+}
+@media(max-width:560px){
+  .em-cards{grid-template-columns:repeat(2,1fr);gap:8px}
+  .em-card .v{font-size:20px}
+  .em-card:last-child{grid-column:span 2}
+  .em-plates{grid-template-columns:1fr}
+  .em-ph{padding:10px 11px;font-size:12.5px}
+  .em-note{font-size:10.5px;padding:10px 11px}
+  /* 梯队：徽章横放在上，票卡单列占满宽度，概念完整不截断 */
+  .em-ladder-body{padding:10px 9px 12px}
+  .em-lb-src{flex-wrap:wrap}
+  .em-lb-row{flex-direction:column;gap:7px;padding:8px}
+  .em-lb-lab{flex:none;width:auto;gap:8px}
+  .em-lb-tier{min-width:48px}
+  .em-lb-stocks{gap:6px}
+  .em-lb-stock{width:100%;padding:5px 9px}
+  .es-cp{max-width:none;flex:1;min-width:0}
+  .em-lb-stocks.em-lb-many{max-height:280px}
+  /* 晋级率行两列均分，避免最右 badge 被截断 */
+  .em-jj-row{gap:6px}
+  .em-jj{flex:1 1 calc(50% - 3px);min-width:0;justify-content:center;padding:4px 6px;font-size:10.5px}
 }
