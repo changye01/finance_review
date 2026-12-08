@@ -149,11 +149,16 @@ function boot(){
   th+=`<span class="tab-sep"></span>`;
   th+=`<div class="tab emo" data-v="emotion" title="短线侠情绪：日线 + 当日分时">情绪</div>`;
   th+=`<span class="tab-sep"></span>`;
+  // 2026-12-08 修复下拉错位：原来 doc-menu 绝对定位锚在 .layer-tabs（整行满宽），
+  // 菜单被推到容器最右（偏右约 570px、压住当日概览）。改为按钮与菜单同包一层定位壳，
+  // 菜单右缘对齐按钮右缘；壳与按钮、菜单为兄弟关系，docGroup.innerHTML 重写不会误删菜单。
+  th+=`<span class="doc-anchor">`;
   th+=`<div class="tab docgroup" id="docGroup" data-v="__doc" title="复盘文章 / think / 学习文章">文档 <span class="caret">▾</span></div>`;
   th+=`<div class="doc-menu hide" id="docMenu">`
     +`<div class="dm-item" data-v="article">复盘文章</div>`
     +`<div class="dm-item" data-v="think">think</div>`
     +`<div class="dm-item" data-v="learn">学习文章 <span class="n">—</span></div></div>`;
+  th+=`</span>`;
   const tabs=document.getElementById('tabs');tabs.innerHTML=th;
   const docGroup=document.getElementById('docGroup'),docMenu=document.getElementById('docMenu');
   document.addEventListener('click',e=>{if(!e.target.closest('#tabs'))docMenu.classList.add('hide');});
