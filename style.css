@@ -221,6 +221,8 @@ table.lst td.mono{font-family:ui-monospace,Menlo,monospace}
 .em-card .s{font-size:10.5px;color:var(--ink3)}
 .em-card.up .v{color:var(--up)}.em-card.down .v{color:var(--down)}
 .em-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+/* 2026-12-09：分时在上、历史日线在中、连板梯队在下（单列纵向堆叠） */
+.em-min-panel,.em-daily-panel{margin-bottom:16px}
 .em-panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .em-ph{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
 .em-ph .em-m{color:var(--ink3);font-size:11px;font-weight:400;font-family:ui-monospace,Menlo,monospace}
@@ -236,9 +238,15 @@ table.lst td.mono{font-family:ui-monospace,Menlo,monospace}
 .em-plate .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .em-plate .vl{color:var(--amber);font-family:ui-monospace,Menlo,monospace}
 .em-plate .zt{color:var(--ink3);font-size:11px;min-width:46px;text-align:right}
-/* 连板梯队联动面板（跟随日线光标） */
+/* 连板梯队面板（2026-12-09：由日期控件驱动，不再跟随日线光标） */
 .em-ladder{margin-top:16px}
 .em-ladder.folded .em-ladder-body{display:none}
+.em-datectl{display:inline-flex;align-items:center;gap:6px}
+.em-dbtn{background:var(--surface2);border:1px solid var(--line);color:var(--ink2);border-radius:6px;padding:3px 9px;font-size:11px;font-family:inherit;cursor:pointer;line-height:1.3}
+.em-dbtn:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+.em-dbtn:disabled{opacity:.35;cursor:not-allowed}
+.em-datepick{background:var(--surface2);border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:3px 7px;font-size:11.5px;font-family:ui-monospace,Menlo,monospace;color-scheme:dark;outline:none;line-height:1.3}
+.em-datepick:focus{border-color:var(--blue)}
 .em-lb-toggle{background:transparent;border:1px solid var(--line);color:var(--ink3);border-radius:6px;padding:3px 9px;font-size:11px;font-family:inherit;cursor:pointer}
 .em-lb-toggle:hover{border-color:#3d4a63;color:var(--ink)}
 .em-ladder-body{padding:12px 14px 15px}
@@ -282,8 +290,8 @@ table.lst td.mono{font-family:ui-monospace,Menlo,monospace}
 .em-jj i{font-style:normal;color:var(--ink3);font-size:10.5px}
 .em-note{margin-top:16px;padding:11px 14px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;color:var(--ink3);font-size:11px;line-height:1.7}
 /* ── 情绪看板响应式 ──
-   900px 平板：双图表改单列，梯队徽章收窄、滚动区加高；
-   560px 手机：档位改「徽章独占上行 + 票卡单列占满宽」，避免概念被截断。 */
+   900px 平板：卡片收窄，梯队徽章收窄、滚动区加高；
+   560px 手机：档位改「徽章独占上行 + 票卡单列占满宽」，日期控件独占一行。 */
 @media(max-width:900px){
   .em-cards{grid-template-columns:repeat(3,1fr)}
   .em-grid{grid-template-columns:1fr}
@@ -296,7 +304,9 @@ table.lst td.mono{font-family:ui-monospace,Menlo,monospace}
   .em-card .v{font-size:20px}
   .em-card:last-child{grid-column:span 2}
   .em-plates{grid-template-columns:1fr}
-  .em-ph{padding:10px 11px;font-size:12.5px}
+  .em-ph{padding:10px 11px;font-size:12.5px;flex-wrap:wrap}
+  .em-datectl{gap:5px}
+  .em-datepick{padding:3px 5px;font-size:11px}
   .em-note{font-size:10.5px;padding:10px 11px}
   /* 梯队：徽章横放在上，票卡单列占满宽度，概念完整不截断 */
   .em-ladder-body{padding:10px 9px 12px}

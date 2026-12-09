@@ -4,13 +4,20 @@
 
    日线用 TradingView lightweight-charts（与详情页 K 线同一套交互）：
      按住左右拖动平移 / 滚轮缩放 / 横向触摸拖动 / 双指缩放 / 双击复位；
-     默认显示最近 50 根（手机 50 / 桌面 50，用户 2026-12-08 定），可自由滑动回溯全部 709 日。
-   分时沿用 canvas 手绘（与详情页「当日分时」一致）。 */
+     默认显示最近 50 根（手机 50 / 桌面 50，用户 2026-12-08 定），可自由滑动回溯全部 710 日。
+   分时沿用 canvas 手绘（与详情页「当日分时」一致）。
+
+   交互口径（2026-12-09 用户定）：
+     ① 图上光标只显示该日数值（crosshair label），不切换下面的连板梯队；
+     ② 连板梯队只由面板上的日期控件驱动（◀ / ▶ 按交易日步进 + 日期选择器），
+        选中非交易日则吸附到最近的前一交易日；
+     ③ 日期控件同时把上方历史日线定位到同一交易日（滚动 + 钉十字光标显示数值），上下指同一天；
+     ④ 布局自上而下＝当日分时 → 历史日线 → 连板梯队。 */
 import {fetchJSON, GRID, INK} from './util.js';
 
 const {createChart, LineSeries, CrosshairMode, ColorType} = (globalThis.LightweightCharts||{});
 let D=null, I=null, L=null, field='QX', mounted=false;
-let chart=null, series=null, ro=null;
+let chart=null, series=null, ro=null, dailyPts=[];
 
 const V=k=>{const cs=getComputedStyle(document.body);return (cs.getPropertyValue(k)||'').trim();};
 const color=(k,fb)=>V(k)||fb;
@@ -67,21 +74,43 @@ function setDailyData(){
       priceFormat:{type:'price',precision:2,minMove:0.01},
     });
   }
+  dailyPts=pts;
   series.setData(pts);
   if(series.setMarkers)series.setMarkers(field==='QX'?marks:[]);
   series.applyOptions({color:color('--blue','#1677ff')});
-  // 默认最近 50 根，右侧留白与 K 线一致
-  const n=pts.length, from=Math.max(0,n-DEFAULT_BARS), to=n+7;
-  const seek=()=>{ if(chart)chart.timeScale().setVisibleLogicalRange({from,to}); };
-  seek(); requestAnimationFrame(seek);
+  // 默认最近 50 根，右侧留白与 K 线一致；若已约定日期则定位到该日
+  const n=pts.length, defer=()=>{
+    if(!chart)return;
+    if(ladderDate&&pts.some(p=>p.time===ladderDate))focusDaily(ladderDate);
+    else chart.timeScale().setVisibleLogicalRange({from:Math.max(0,n-DEFAULT_BARS),to:n+7});
+  };
+  defer(); requestAnimationFrame(defer);
   applyHint(n);
+}
+
+/* 日期切换 → 日线图定位到该交易日（2026-12-09 用户追加）：
+   上下指同一天。滚动让该日落在窗口偏右 1/4 处，十字光标钉在该日并显示数值；
+   hover 图仍只改光标数值、不切连板（日期控件是唯一的连板驱动入口）。 */
+function focusDaily(d){
+  if(!chart||!series||!d||!dailyPts.length)return;
+  let i=dailyPts.findIndex(p=>p.time===d);
+  if(i<0)return; // 该日该字段无数据，不强行定位
+  const n=dailyPts.length;
+  const from=Math.max(0,i-Math.round(DEFAULT_BARS*.75)), to=Math.min(n+7,i+Math.round(DEFAULT_BARS*.25)+7);
+  const seek=()=>{
+    if(!chart)return;
+    chart.timeScale().setVisibleLogicalRange({from,to});
+    // 钉住十字光标到该日：时间轴标签 + 价格标签显示该日数值
+    try{chart.setCrosshairPosition(dailyPts[i].value,dailyPts[i].time,series);}catch(e){}
+  };
+  seek(); requestAnimationFrame(seek);
 }
 
 function applyHint(n){
   const f=D.fields[field]||{};
   const hint=document.getElementById('emDailyHint');
   if(hint)hint.textContent=`${D.dates[0]} → ${D.asof} · 共 ${n} 日 · ${f.label}${f.unit?'（'+f.unit+'）':''}`
-    +`　|　拖动平移 · 滚轮缩放 · 双击复位`
+    +`　|　日期控件切换时定位到该日并钉住十字光标 · 图上光标只显示数值不改连板 · 拖动平移 · 滚轮缩放 · 双击复位`
     +(field==='QX'?' · 灰点＝QX 局部低点（仅数据标记，非冰点结论）':'');
 }
 
@@ -94,8 +123,8 @@ function initDaily(){
             fontFamily:"-apple-system,BlinkMacSystemFont,'PingFang SC',Arial,sans-serif"},
     grid:{vertLines:{color:GRID,visible:true},horzLines:{color:GRID,visible:true}},
     crosshair:{mode:CrosshairMode.Normal,
-      vertLine:{color:'#5a6b8c',width:1,style:2,labelBackgroundColor:'#334155'},
-      horzLine:{color:'#5a6b8c',width:1,style:2,labelBackgroundColor:'#334155'}},
+      vertLine:{color:'#5a6b8c',width:1,style:2,labelBackgroundColor:'#334155',labelVisible:true},
+      horzLine:{color:'#5a6b8c',width:1,style:2,labelBackgroundColor:'#334155',labelVisible:true}},
     rightPriceScale:{borderColor:GRID,minimumWidth:62,scaleMargins:{top:0.10,bottom:0.10}},
     timeScale:{borderColor:GRID,timeVisible:false,secondsVisible:false,rightOffset:8,leftOffset:1},
     // 与详情页 K 线完全一致的手势口径
@@ -166,7 +195,26 @@ function platesHTML(){
    优先用 ladders.json 的当日全量梯队（每档所有票 + 概念/封板时间/封单）；
    该日无全量快照时回退到 daily.json 的 QX 精简梯队（top1/top2/top3 + 题材）。
    两种来源都要标注，避免口径混淆。 */
-let ladderDate=null, ladderRAF=0;
+let ladderDate=null;
+const TRADE_DAYS=()=>D?.dates||[];
+/* 任意日期吸附到 <= 该日的最近交易日：早于首日取首日，晚于末日取末日（周末/节假日选日不空手） */
+function snapDay(v){
+  const days=TRADE_DAYS(); if(!days.length)return v;
+  if(v<=days[0])return days[0];
+  if(v>=days[days.length-1])return days[days.length-1];
+  let lo=0,hi=days.length-1;
+  while(lo<hi){const m=(lo+hi+1)>>1;if(days[m]<=v)lo=m;else hi=m-1;}
+  return days[lo];
+}
+/* 同步日期控件值与左右边界 */
+function syncDateCtl(d){
+  const pick=document.getElementById('emDatePick');
+  if(pick&&pick.value!==d)pick.value=d;
+  const days=TRADE_DAYS(),i=days.indexOf(d);
+  const prev=document.getElementById('emDatePrev'),next=document.getElementById('emDateNext');
+  if(prev)prev.disabled=i<=0;
+  if(next)next.disabled=i<0||i>=days.length-1;
+}
 /* 封单额格式化：1.22e8 -> 1.22亿 */
 function fmtFund(v){
   if(v==null||isNaN(v))return '';
@@ -256,6 +304,21 @@ function showLadder(d,force){
   const title=document.getElementById('emLadderDate'),body=document.getElementById('emLadderBody');
   if(title)title.textContent=d;
   if(body)body.innerHTML=ladderHTML(d);
+  syncDateCtl(d);
+  focusDaily(d); // 上下同步：日线图定位到同一交易日
+}
+
+/* 日期切换＝跳到吸附后的交易日（唯一驱动连板梯队的入口） */
+function jumpDay(v){
+  const d=snapDay(String(v||'')); if(!d)return;
+  showLadder(d,true);
+}
+function stepDay(dir){
+  const days=TRADE_DAYS(),i=days.indexOf(ladderDate);
+  if(i<0)return;
+  const j=i+dir;
+  if(j<0||j>=days.length)return;
+  showLadder(days[j],true);
 }
 
 function bindLadder(){
@@ -266,12 +329,15 @@ function bindLadder(){
     open=!open;panel.classList.toggle('folded',!open);
     toggle.textContent=open?'收起 ▴':'展开连板梯队 ▾';
   });
-  if(chart)chart.subscribeCrosshairMove(p=>{
-    if(!p||!p.time||!p.point)return;
-    const d=String(p.time);
-    if(ladderRAF)return;
-    ladderRAF=requestAnimationFrame(()=>{ladderRAF=0;showLadder(d);});
-  });
+  // 日期控件：◀ / ▶ 按交易日步进，选择器吸附到最近交易日
+  const prev=document.getElementById('emDatePrev'),next=document.getElementById('emDateNext'),pick=document.getElementById('emDatePick');
+  if(prev)prev.addEventListener('click',()=>stepDay(-1));
+  if(next)next.addEventListener('click',()=>stepDay(1));
+  if(pick){
+    pick.min=D.dates[0]; pick.max=D.asof;
+    pick.addEventListener('change',e=>jumpDay(e.target.value));
+  }
+  // 注意：图上光标不再联动连板梯队——crosshair 只显示该日数值
   // 默认显示全量快照的最新日（当日全量梯队）；无快照才回退日线末日的精简版
   const lk=L?.days?Object.keys(L.days).sort():[];
   showLadder(lk.length?lk[lk.length-1]:D.asof,true);
@@ -279,18 +345,24 @@ function bindLadder(){
 
 function render(){
   const box=document.getElementById('emotionWrap'); if(!box)return;
+  // 布局（2026-12-09）：当日分时在上 → 历史日线在中 → 连板梯队在下
   box.innerHTML=cards()
-    +`<div class="em-grid"><div class="em-panel"><div class="em-ph"><span>情绪指数 · 日线</span>${selectHTML()}</div>`
+    +`<div class="em-panel em-min-panel"><div class="em-ph"><span>情绪指数 · 当日分时</span><span class="em-m">${I.date||''}</span></div>`
+    +`<canvas id="emMinCanvas"></canvas><div class="em-hint" id="emMinHint"></div></div>`
+    +`<div class="em-panel em-daily-panel"><div class="em-ph"><span>情绪指数 · 历史日线</span>${selectHTML()}</div>`
     +`<div id="emDailyChart" class="em-lwc"></div><div class="em-hint" id="emDailyHint"></div></div>`
-    +`<div class="em-panel"><div class="em-ph"><span>情绪指数 · 当日分时</span><span class="em-m">${I.date||''}</span></div>`
-    +`<canvas id="emMinCanvas"></canvas><div class="em-hint" id="emMinHint"></div></div></div>`
     +`<div class="em-panel em-ladder" id="emLadder"><div class="em-ph">`
     +`<span>连板梯队 · <span id="emLadderDate"></span></span>`
-    +`<button class="em-lb-toggle" id="emLadderToggle">收起 ▴</button></div>`
+    +`<span class="em-datectl"><button class="em-dbtn" id="emDatePrev" title="上一交易日">◀</button>`
+    +`<input type="date" id="emDatePick" class="em-datepick" aria-label="选择连板梯队日期">`
+    +`<button class="em-dbtn" id="emDateNext" title="下一交易日">▶</button>`
+    +`<button class="em-lb-toggle" id="emLadderToggle">收起 ▴</button></span></div>`
     +`<div class="em-ladder-body" id="emLadderBody"></div></div>`
     +platesHTML()
-    +`<div class="em-note">口径：日线来自短线侠静态通道（T-1 收盘，与旧接口 getChartByQingxu 等价）；`
-    +`分时来自 getLiveByStrong（09:15 起逐分钟，收盘后为全天曲线），日频 QX ＝ 当日盘中曲线末值。`
+    +`<div class="em-note">口径：分时来自 getLiveByStrong（09:15 起逐分钟，收盘后为全天曲线），日频 QX ＝ 当日盘中曲线末值；`
+    +`历史日线来自短线侠静态通道（T-1 收盘，与旧接口 getChartByQingxu 等价）。`
+    +`连板梯队由 ◀ / ▶ 或日期选择器切换，非交易日自动吸附到最近交易日；切换时上方历史日线同步定位到该日并钉住十字光标显示数值，上下指同一天。`
+    +`图上光标移动只显示该日数值，不切换连板梯队与日期。`
     +`连板梯队：最近约 250 个交易日显示全量涨停梯队（按板数分组，每票带概念/首封时间，来自短线侠复盘接口 getFupanByYidong；当日为涨停池快照）；`
     +`更早的历史日回退到 QX 精简梯队（仅最高标/次高标/第三梯队 + 题材）。`
     +`本页只做可视化，冰点判定见复盘 skill 第 1.5 步。</div>`;
