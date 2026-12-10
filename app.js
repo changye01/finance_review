@@ -12,6 +12,24 @@ const FOUR_TIP='4 分票＝五条打分缺一条，是「差一条就够」的�
 const MISS_NAME={'①':'①放大','②':'②周转','③':'③振幅','④':'④主升段','⑤':'⑤上影'};
 const COLS={pool:[{k:'layer',t:'层',f:0},{k:'name',t:'标的',f:0},{k:'first5',t:'进5分',f:0},{k:'chg',t:'涨跌',f:1},{k:'turn',t:'换手',f:1},{k:'thr',t:'÷阈值',f:1},{k:'dist_high',t:'距高',f:1},{k:'drawdown',t:'回撤',f:1},{k:'amt',t:'额',f:1}],four:[{k:'fresh',t:'首达',f:0},{k:'name',t:'标的',f:0},{k:'miss',t:'缺',f:0},{k:'win_gain',t:'窗口涨幅',f:1},{k:'mult',t:'放大',f:1},{k:'rounds',t:'周转',f:1},{k:'amp_mult',t:'振幅',f:1},{k:'turn',t:'换手',f:1},{k:'drawdown',t:'回撤',f:1}],probe:[{k:'dist',t:'距今',f:0},{k:'name',t:'标的',f:0},{k:'date',t:'信号日',f:0},{k:'chg',t:'涨幅',f:1},{k:'mult',t:'放大',f:1},{k:'turn',t:'换手',f:1},{k:'band',t:'窗口',f:0},{k:'state',t:'状态',f:0}]};
 const ORDER=['A','B','C','恢复观察','掉出预筛','4分回榜'];
+/* 标签栏按操作动线分组（2026-12-10）：看盘情绪 ｜ 选票主池 ｜ 备选(4分/探针) ｜ 次级状态(折叠) ｜ 阅读文档(折叠) */
+const SUB_STATES=['恢复观察','掉出预筛','4分回榜'];
+const LSHORT={A:'A',B:'B',C:'C','恢复观察':'恢复','掉出预筛':'掉出','4分回榜':'回榜'};
+const DOC_NAME={article:'复盘文章',think:'think',learn:'学习文章'};
+/* 折叠组按钮的文字/高亮随当前视图同步：概览条点击、菜单项点击都走这里 */
+function syncSubLabel(layer){
+  const sg=document.getElementById('subGroup');if(!sg)return;
+  const isSub=SUB_STATES.includes(layer);
+  const n=SUB_STATES.reduce((s,l)=>s+(M.stocks||[]).filter(x=>x.layer===l).length,0);
+  sg.classList.toggle('on',isSub);
+  sg.innerHTML=(isSub?'状态 · '+(LSHORT[layer]||layer):'状态')+' <span class="n">'+n+'</span> <span class="caret">▾</span>';
+}
+function syncDocLabel(v){
+  const dg=document.getElementById('docGroup');if(!dg)return;
+  const isDoc=['article','think','learn'].includes(v);
+  dg.classList.toggle('on',isDoc);
+  dg.innerHTML=(isDoc?'文档 · '+(DOC_NAME[v]||''):'文档')+' <span class="caret">▾</span>';
+}
 
 let M=null,view='pool',curLayer='__all',probeFilter='all',sortKey=null,sortDir=1,query='';
 let SNAP=null,ovMode=(new URLSearchParams(location.search)).get('ov')==='hist'?'hist':'now'; // SNAP=历史快照；ovMode=右栏 概览/迁移
@@ -95,7 +113,8 @@ function renderOverview(counts){
   }));
   ov.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{
     view='pool';curLayer=b.dataset.l;sortKey=null;sortDir=1;
-    document.querySelectorAll('#tabs .tab').forEach(t=>t.classList.toggle('on',t.dataset.v==='pool'&&t.dataset.l===b.dataset.l));
+    document.querySelectorAll('#tabs .tab,#tabs .dm-item').forEach(t=>t.classList.toggle('on',t.dataset.v==='pool'&&t.dataset.l===b.dataset.l));
+    syncSubLabel(b.dataset.l);
     setupView();renderList();
   }));
 }
@@ -138,34 +157,41 @@ function boot(){
   const pm=M.probe_meta||{};
   document.getElementById('footer').innerHTML=`<b>口径</b>　日线：${M.caliber.daily}<br>　　　　月线：${M.caliber.monthly}<br>　　　　指标：${M.caliber.indicators}<br><b>4 分</b>　五条打分缺一条的观察池（${(M.four||[]).length} 只，首达 ${(M.four||[]).filter(x=>x.fresh).length} 只），不分层、不进 A/B/C 池、不与 5 分合并计数；「缺」列见 4 分速览 tab 说明。<br><b>探针</b>　${pm.file||'缺'}，固定筛选 ${pm.window||'—'}（全窗 ${pm.total_all||0} → ${pm.total||0} 只），与 A/B/C 池不合并计数。命中≠可买。<br><b>边界</b>　主观分层，不构成建议。静态快照，复盘后须重跑并发布。`;
   const counts={};ORDER.forEach(l=>counts[l]=M.stocks.filter(s=>s.layer===l).length);
-  // 标签栏三组（2026-11-30）：标的池分层 ｜ 4分/探针 ｜ 文档下拉（复盘文章/think/学习文章）
-  // 原来 9 个平铺太挤，文档类收进下拉；短名 + title 保留全称，小屏也能一行放下。
-  const LSHORT={A:'A',B:'B',C:'C','恢复观察':'恢复','掉出预筛':'掉出','4分回榜':'回榜'};
-  let th=`<div class="tab on" data-v="pool" data-l="__all" title="全部标的">全部 <span class="n">${M.stocks.length}</span></div>`;
-  ORDER.forEach(l=>{if(counts[l])th+=`<div class="tab" data-v="pool" data-l="${l}" title="${LAYER_NAME[l]}">${LSHORT[l]||l} <span class="n">${counts[l]}</span></div>`;});
-  th+=`<span class="tab-sep"></span>`;
+  // 标签栏按操作动线重排（2026-12-10）：看盘 → 选票 → 备选 → 次级 → 阅读
+  // 徽标全部保留；组名用弱化小字；恢复/掉出/回榜是复盘态，收进「状态」下拉，不再平铺占操作位。
+  const grp=t=>`<span class="tab-grp">${t}</span>`;
+  const subItems=SUB_STATES.filter(l=>counts[l]);
+  let th=grp('看盘')+`<div class="tab emo" data-v="emotion" title="短线侠情绪：日线 + 当日分时">情绪</div>`;
+  th+=`<span class="tab-sep"></span>`+grp('选票');
+  th+=`<div class="tab on" data-v="pool" data-l="__all" title="全部标的">全部 <span class="n">${M.stocks.length}</span></div>`;
+  ['A','B','C'].forEach(l=>{if(counts[l])th+=`<div class="tab" data-v="pool" data-l="${l}" title="${LAYER_NAME[l]}">${LSHORT[l]||l} <span class="n">${counts[l]}</span></div>`;});
+  th+=`<span class="tab-sep"></span>`+grp('备选');
   th+=`<div class="tab four" data-v="four" title="4 分速览：五条打分缺一条的观察池">4分 <span class="n">${(M.four||[]).length}</span></div>`;
   th+=`<div class="tab probe" data-v="probe" title="t_45 探针">探针 <span class="n">${(M.probe||[]).length}</span></div>`;
-  th+=`<span class="tab-sep"></span>`;
-  th+=`<div class="tab emo" data-v="emotion" title="短线侠情绪：日线 + 当日分时">情绪</div>`;
-  th+=`<span class="tab-sep"></span>`;
-  th+=`<div class="tab docgroup" id="docGroup" data-v="__doc" title="复盘文章 / think / 学习文章">文档 <span class="caret">▾</span></div>`;
-  th+=`<div class="doc-menu hide" id="docMenu">`
+  th+=`<span class="tab-sep"></span>`+grp('次级');
+  th+=`<span class="doc-anchor"><div class="tab docgroup" id="subGroup" data-v="__sub" title="恢复观察 / 掉出预筛 / 4分回榜：复盘态，不参与当日分层">状态 <span class="n">${subItems.reduce((s,l)=>s+counts[l],0)}</span> <span class="caret">▾</span></div>`
+    +`<div class="doc-menu hide" id="subMenu">`
+    +(subItems.length?subItems.map(l=>`<div class="dm-item" data-v="pool" data-l="${l}" title="${LAYER_NAME[l]}">${LAYER_NAME[l]} <span class="n">${counts[l]}</span></div>`).join(''):`<div class="dm-item muted">本日无次级状态</div>`)
+    +`</div></span>`;
+  th+=`<span class="tab-sep"></span>`+grp('阅读');
+  th+=`<span class="doc-anchor"><div class="tab docgroup" id="docGroup" data-v="__doc" title="复盘文章 / think / 学习文章">文档 <span class="caret">▾</span></div>`
+    +`<div class="doc-menu hide" id="docMenu">`
     +`<div class="dm-item" data-v="article">复盘文章</div>`
     +`<div class="dm-item" data-v="think">think</div>`
-    +`<div class="dm-item" data-v="learn">学习文章 <span class="n">—</span></div></div>`;
+    +`<div class="dm-item" data-v="learn">学习文章 <span class="n">—</span></div></div></span>`;
   const tabs=document.getElementById('tabs');tabs.innerHTML=th;
   const docGroup=document.getElementById('docGroup'),docMenu=document.getElementById('docMenu');
-  document.addEventListener('click',e=>{if(!e.target.closest('#tabs'))docMenu.classList.add('hide');});
+  const subGroup=document.getElementById('subGroup'),subMenu=document.getElementById('subMenu');
+  document.addEventListener('click',e=>{if(!e.target.closest('#tabs')){docMenu.classList.add('hide');subMenu.classList.add('hide');}});
   tabs.addEventListener('click',e=>{
-    if(e.target.closest('#docGroup')){docMenu.classList.toggle('hide');return;}
+    if(e.target.closest('#docGroup')){docMenu.classList.toggle('hide');subMenu.classList.add('hide');return;}
+    if(e.target.closest('#subGroup')){subMenu.classList.toggle('hide');docMenu.classList.add('hide');return;}
     const t=e.target.closest('.tab,.dm-item');if(!t)return;
-    if(t.dataset.v==='__doc')return;
-    docMenu.classList.add('hide');
+    if(t.dataset.v==='__doc'||t.dataset.v==='__sub')return;
+    docMenu.classList.add('hide');subMenu.classList.add('hide');
     tabs.querySelectorAll('.tab,.dm-item').forEach(x=>x.classList.remove('on'));t.classList.add('on');
-    const isDoc=['article','think','learn'].includes(t.dataset.v);
-    docGroup.classList.toggle('on',isDoc);
-    docGroup.innerHTML=(isDoc?'文档 · '+t.textContent.trim().replace(/\s*[—\d]+$/,''):'文档')+' <span class="caret">▾</span>';
+    syncDocLabel(t.dataset.v);
+    syncSubLabel(t.dataset.l||'');
     view=t.dataset.v;const isEmo=view==='emotion';
     curLayer=t.dataset.l||'__all';sortKey=null;sortDir=1;
     const art=document.getElementById('articleWrap'),lay=document.querySelector('.layout');
@@ -220,6 +246,30 @@ function boot(){
 }
 fetchJSON('./meta.json',d=>!!(d&&d.stocks&&d.shards)).then(d=>{M=d;boot();}).catch(e=>{document.getElementById('subline').textContent='数据载入失败：'+e.message+'　请刷新页面重试。';});
 
+/* ── Markdown + LaTeX 渲染（2026-12-10）────────────────────────
+   marked 会把 \[ \( 的反斜杠当转义吃掉，导致公式变成 [xxx] 文本。
+   做法：渲染前把 \(...\) / \[...\] 抽成占位符 → marked.parse → KaTeX 回填。
+   KaTeX 未加载时降级为原样展示定界符文本，不抛错。 */
+function mdRender(text){
+  const stash=[];
+  const hold=(body,display)=>'@@KATEX'+(stash.push({body,display})-1)+'@@';
+  let t=text;
+  // 块级公式 \[ ... \]（优先，避免被行内规则截断）
+  t=t.replace(/\\\[([\s\S]*?)\\\]/g,(_m,b)=>hold(b,true));
+  // 行内公式 \( ... \)
+  t=t.replace(/\\\(([\s\S]*?)\\\)/g,(_m,b)=>hold(b,false));
+  let html=window.marked.parse(t);
+  const kx=window.katex;
+  html=html.replace(/@@KATEX(\d+)@@/g,(_m,idx)=>{
+    const s=stash[+idx];
+    if(!s)return _m;
+    if(!kx)return (s.display?'\\[':'\\(')+s.body+(s.display?'\\]':'\\)');
+    try{return kx.renderToString(s.body,{displayMode:s.display,throwOnError:false,strict:'ignore'});}
+    catch(e){return (s.display?'\\[':'\\(')+s.body+(s.display?'\\]':'\\)');}
+  });
+  return html;
+}
+
 /* ── 文档 tab：复盘文章 / think（2026-11-25）────────────────
    构建时 qm_webgen.py 把当日复盘 MD → articles/latest.md、
    finance/think → articles/think.md。懒加载：首次点 tab 才下载，
@@ -238,7 +288,7 @@ async function showDoc(key){
     const text=await r.text();
     if(cfg.md){
       if(!window.marked) throw new Error('marked 未加载');
-      box.innerHTML='<div class="md">'+window.marked.parse(text)+'</div>';
+      box.innerHTML='<div class="md">'+mdRender(text)+'</div>';
       // 表格外包一层，窄屏可横向滚动
       box.querySelectorAll('table').forEach(t=>{
         if(t.parentElement.classList.contains('md-tw'))return;
@@ -304,7 +354,7 @@ async function renderLearnDoc(file){
     if(!r.ok)throw new Error('HTTP '+r.status);
     const text=await r.text();
     if(!window.marked)throw new Error('marked 未加载');
-    box.innerHTML='<div class="learn-doc"><button class="learn-back">← 返回文章列表</button><div class="md">'+window.marked.parse(text)+'</div></div>';
+    box.innerHTML='<div class="learn-doc"><button class="learn-back">← 返回文章列表</button><div class="md">'+mdRender(text)+'</div></div>';
     // 原文段（```text 或无语言标记的整段照录）改自动折行，从上到下阅读，不再左右拖；
     // 有明确语言标记的代码块（bash/python/json/sql/toml…）保留横向滚动，不破坏缩进。
     box.querySelectorAll('.md pre').forEach(pre=>{

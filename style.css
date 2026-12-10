@@ -7,8 +7,11 @@ h1{font-size:21px;font-weight:600;letter-spacing:-.3px}
 h1 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--blue);margin-right:10px;vertical-align:middle}
 .sub{color:var(--ink3);font-size:12px;margin-top:6px}
 .layer-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px;position:relative}
-/* 标签栏分组（2026-11-30）：标的 ｜ 4分·探针 ｜ 文档下拉，减少平铺数量 */
+/* 标签栏按操作动线分组（2026-12-10）：看盘 ｜ 选票 ｜ 备选 ｜ 次级 ｜ 阅读 */
 .tab-sep{width:1px;align-self:stretch;background:var(--line);margin:1px 3px}
+.tab-grp{font-size:10.5px;color:var(--ink3);letter-spacing:.5px;align-self:center;white-space:nowrap;margin-right:-2px;user-select:none}
+.dm-item.muted{color:var(--ink3);cursor:default;font-size:12px}
+.dm-item.muted:hover{background:none;color:var(--ink3)}
 .caret{font-size:10px;opacity:.75;margin-left:2px}
 /* 2026-12-08 修复：菜单原先锚在 .layer-tabs（满宽容器）→ 偏到最右。加定位壳贴住按钮。 */
 .doc-anchor{position:relative;display:flex}
@@ -199,6 +202,9 @@ table.lst td.mono{font-family:ui-monospace,Menlo,monospace}
 .md th{background:var(--surface2);color:var(--ink);font-weight:600}
 .md tr:nth-child(even) td{background:rgba(255,255,255,.015)}
 .md hr{border:none;border-top:1px solid var(--line);margin:22px 0}
+/* KaTeX 公式（2026-12-10）：块级公式可横向滚动，避免长公式撑破卡片 */
+.md .katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:12px 0}
+.md .katex{font-size:1.04em}
 /* think：原样随手记，按行保留缩进与换行 */
 .think-md{font-size:13.5px;line-height:1.75}
 .think-line{white-space:pre-wrap;word-break:break-word;min-height:1em}

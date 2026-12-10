@@ -1,6 +1,7 @@
 .git
 .gitignore
 .workbuddy
+.workbuddy-ai
 .wrangler
 node_modules
 .DS_Store

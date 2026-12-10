@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MFlashKV 开源对 SSD 产业影响评估 · 2026-12-09</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1b1f26; --sub:#5b6472; --line:#e5e8ee;
+    --up:#d92b2b; --down:#0f9960; --accent:#1e3a5f; --accent2:#2b6ca3;
+    --warn:#b45f06; --chip:#eef2f7;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7;padding:32px 20px 80px}
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-size:26px;letter-spacing:.5px;margin-bottom:6px}
+  .meta{color:var(--sub);font-size:13px;margin-bottom:22px}
+  h2{font-size:19px;margin:34px 0 14px;padding-left:11px;border-left:4px solid var(--accent)}
+  h3{font-size:15px;margin:18px 0 8px;color:var(--accent)}
+  p{font-size:14px;color:var(--ink);margin:8px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+  .tldr{background:linear-gradient(135deg,#1e3a5f,#2b6ca3);color:#fff;border:none}
+  .tldr h2{color:#fff;border-left-color:#8fc4f0;font-size:18px;margin-top:0}
+  .tldr p{color:#f0f6fc;font-size:14px}
+  .verdict{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+  .vbox{flex:1;min-width:200px;background:rgba(255,255,255,.12);border-radius:8px;padding:12px 14px}
+  .vbox .k{font-size:12px;color:#bcd8f0;letter-spacing:1px}
+  .vbox .vv{font-size:19px;font-weight:700;margin-top:3px}
+  .vbox .d{font-size:12px;color:#dceaf6;margin-top:4px;line-height:1.5}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;background:var(--card)}
+  th{background:#eef2f7;color:var(--accent);text-align:left;padding:9px 10px;font-weight:600;border-bottom:2px solid #d5dde8;white-space:nowrap}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:hover td{background:#fafbfd}
+  .up{color:var(--up);font-weight:600}.down{color:var(--down);font-weight:600}.flat{color:var(--sub)}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;background:var(--chip);color:var(--accent);margin-right:4px;white-space:nowrap}
+  .tag.hot{background:#fdeaea;color:var(--up)}
+  .tag.warn{background:#fdf0dd;color:var(--warn)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .chart{width:100%;height:320px}
+  .src{font-size:11px;color:#8b95a4;margin-top:8px}
+  .flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin:16px 0}
+  .fnode{flex:1;min-width:140px;background:#f0f4f9;border:1px solid #d5dde8;border-radius:8px;padding:12px;text-align:center;font-size:13px}
+  .fnode.core{background:#e8f0f8;border-color:var(--accent2)}
+  .fnode b{display:block;font-size:14px;color:var(--accent);margin-bottom:4px}
+  .fnode small{color:var(--sub);font-size:11px;line-height:1.5;display:block}
+  .arrow{display:flex;align-items:center;color:var(--accent2);font-size:20px;padding:0 6px}
+  .note{background:#fff8ec;border-left:3px solid var(--warn);padding:11px 14px;font-size:13px;color:#7a4a10;border-radius:0 6px 6px 0;margin:12px 0}
+  .risk{background:#fdf1f1;border-left:3px solid var(--up);padding:11px 14px;font-size:13px;color:#7d2b2b;border-radius:0 6px 6px 0;margin:12px 0}
+  ul{margin:6px 0 6px 20px;font-size:13.5px}li{margin:5px 0}
+  .kpi{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+  .kpi div{flex:1;min-width:150px;background:#f0f4f9;border-radius:8px;padding:12px;text-align:center}
+  .kpi .n{font-size:22px;font-weight:700;color:var(--accent)}
+  .kpi .l{font-size:11px;color:var(--sub);margin-top:2px}
+  .disc{font-size:11.5px;color:#8b95a4;border-top:1px solid var(--line);margin-top:36px;padding-top:14px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>MFlashKV 开源对 SSD 产业的影响评估</h1>
+<div class="meta">题材定位 · 产业传导 · 标的分层 ｜ 数据截至 2026-12-09 09:58（盘中）｜ 事件：MiniMax 2026-12-07 开源 MFlashKV</div>
+
+<div class="card tldr">
+  <h2>TL;DR — 一句话结论</h2>
+  <p><b>产业逻辑是真的，但"巨大影响"要分两层看：</b>方向上是里程碑级（"以闪存换显存"第一次被中国厂商用生产级开源方案跑通，且直接适配全国产 SSD + 昇腾）；量级上短期是主题催化，不是 SSD 硬件产业被重构，更不是需求立刻放量。MFlashKV 用的是标准 NVMe 队列机制，没有提出新硬件接口要求——它扩张的是<b>需求场景</b>，不是改造硬件本身。</p>
+  <div class="verdict">
+    <div class="vbox"><div class="k">叙事层级</div><div class="vv">里程碑级 ✅</div><div class="d">英伟达 CMX/ICMS 同方向，产业逻辑被生产级代码验证</div></div>
+    <div class="vbox"><div class="k">订单层级</div><div class="vv">待验证 ⏳</div><div class="d">论文自报、无第三方生产复现、M4 权重尚未放出</div></div>
+    <div class="vbox"><div class="k">盘面层级</div><div class="vv">已分歧 ⚠️</div><div class="d">12/8 联芸 20cm 先行；12/9 整盘大票平开不接力</div></div>
+  </div>
+  <p style="font-size:12.5px;color:#cfe1f2">最受益环节：企业级 eSSD 整盘 + SSD 主控（国产替代卡点），不是 NAND 原厂（长江存储未上市），也不是消费级模组。题材龙头是联芸科技（688449），但整盘容量中军缺位。</p>
+</div>
+
+<h2>一、事件本体：MFlashKV 到底做了什么</h2>
+<div class="card">
+  <p>把大模型推理产生的 <b>KV Cache</b>（对话历史在显存里的"记忆"）中"这轮不用、下轮可能还要"的冷历史，从昂贵的 HBM 搬到 NVMe SSD；HBM 只留索引、热点块和在途数据。关键动作是<b>让加速器自己发起 SSD 读写</b>，绕开主机 CPU、内核块层和文件系统。</p>
+  <div class="flow">
+    <div class="fnode"><b>传统路径</b><small>SSD → DMA → CPU Page Cache → 拷贝到 GPU 显存<br>中断 / 上下文切换 / 内存拷贝，延迟数十微秒</small></div>
+    <div class="arrow">➜</div>
+    <div class="fnode core"><b>MFlashKV 直连</b><small>内核模块接管 NVMe 控制器，把 SQ/CQ 队列和数据槽映射到 RDMA/UDMA 内存<br>GPU warp 经 DOCA GPUNetIO 直接写 NVMe 命令；昇腾 AIV 经 UDMA 读页</small></div>
+    <div class="arrow">➜</div>
+    <div class="fnode"><b>4KiB 块直读</b><small>16 token × 256 维 × FP8 = 4096 B，正好对齐 NVMe 一页<br>提前两层预取，I/O 藏进计算窗口</small></div>
+  </div>
+  <div class="kpi">
+    <div><div class="n">176×</div><div class="l">HBM 220 美元/GB vs SSD 1.25 美元/GB</div></div>
+    <div><div class="n">99.4%</div><div class="l">KV 存储成本降幅（特定口径）</div></div>
+    <div><div class="n">14.2ms</div><div class="l">768 路下 SSD 版与全 HBM 版打平</div></div>
+    <div><div class="n">+23.6%</div><div class="l">1152 路 / 20ms 口径 SSD 版吞吐反超</div></div>
+  </div>
+  <p class="src">来源：MiniMax 官方开源材料、掘金技术拆解（2026-12-09）、腾讯云开发者社区架构解析（2026-12-09）。均为公开技术材料，"需核实原文"。</p>
+</div>
+
+<div class="note"><b>口径提醒：</b>99.4% 是 <b>KV 缓存单项存储成本</b>的降幅（HBM 220 → SSD 1.25 美元/GB），不是整机 TCO 降幅，不含 2.74T 模型权重、SSD 寿命、故障域与运维成本。"SSD 替代 HBM" ≠ "一张盘跑大模型"。</div>
+
+<h2>二、影响有多大：三层拆解</h2>
+<div class="card">
+  <table>
+    <tr><th style="width:120px">层面</th><th style="width:90px">影响判断</th><th>依据与边界</th></tr>
+    <tr><td><b>叙事 / 方向</b></td><td><span class="up">大</span></td><td>"以闪存换显存"从概念变成生产级开源实现，且明确适配昇腾 950DT + 全国产 SSD。英伟达在 Vera Rubin 引入 KV Cache 共享闪存层（CMX/ICMS），DeepSeek DeepInfer 同路线。<b>这是产业趋势被确认，不是孤立事件。</b></td></tr>
+    <tr><td><b>需求场景</b></td><td><span class="up">中-大</span></td><td>SSD 从"训练数据 / 权重存储"扩展到"推理时 KV Cache 热外溢"，是新增量场景。但收益按"并发 × 上下文 × 命中率"放大——长上下文 Agent、PD 分离后 decode 池扩容才成立；单机单请求、上下文几万 token 以下不划算。</td></tr>
+    <tr><td><b>SSD 硬件本身</b></td><td><span class="flat">小 / 中性</span></td><td>MFlashKV 依赖标准 NVMe 控制器队列机制（SQ/CQ、namespace 1、4KiB 块），<b>未指定特定 SSD 型号、固件版本、PCIe Gen 或 vendor-specific 命令</b>。它不倒逼硬件升级，也不改变 SSD 的技术门槛结构。真正吃到的增量是企业级 eSSD 的出货量，不是 ASP 或架构变革。</td></tr>
+  </table>
+  <p style="margin-top:14px"><b>结论：</b>对"SSD 产业"是<b>需求侧的场景扩张</b>，量级取决于企业级 eSSD 放量速度，而非事件本身。用用户框架说——这是"事件节点改节奏与斜率、不产方向"的典型：它强化了 AI 存储这条主线的产业逻辑，但不是新周期的起点。</p>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h3>成本结构：差 176 倍的容量单价</h3>
+    <div id="c1" class="chart"></div>
+    <p class="src">来源：MiniMax 论文口径，经掘金拆解转述（2026-12-09）。单位美元/GB，非一手来源，需核实原文。</p>
+  </div>
+  <div class="card">
+    <h3>1152 路并发：SSD 版吞吐反超</h3>
+    <div id="c2" class="chart"></div>
+    <p class="src">来源：同上。25ms 口径全 HBM 因 KV 反复驱逐、prefill 打满仅剩 2.1K tokens/s——瓶颈是容量不是算力。</p>
+  </div>
+</div>
+
+<h2>三、产业链传导与卡点识别</h2>
+<div class="card">
+  <div class="flow">
+    <div class="fnode"><b>事件</b><small>MFlashKV 开源<br>国产 SSD + 昇腾适配</small></div>
+    <div class="arrow">➜</div>
+    <div class="fnode"><b>需求变化</b><small>推理侧 KV Cache 外溢<br>多盘并行 4KiB 随机读</small></div>
+    <div class="arrow">➜</div>
+    <div class="fnode core"><b>卡点环节</b><small>企业级 eSSD 整盘<br>+ 国产 SSD 主控</small></div>
+    <div class="arrow">➜</div>
+    <div class="fnode"><b>扩散环节</b><small>服务器/存储系统<br>封测 / 分销</small></div>
+  </div>
+  <p><b>为什么卡点在"整盘 + 主控"：</b>论文明确指出 4KiB 随机读 IOPS 随 SSD 数量线性扩展，"这不是一块消费级盘能接住的活"，需要企业级 NVMe、多盘并行、低尾延迟。而"全国产 SSD 方案"的表述直接把需求指向国产企业级 eSSD 与其主控芯片——主控决定随机读性能和队列调度能力，是国产替代中技术壁垒最高的一段。</p>
+  <p><b>排除项：</b>① 长江存储（国内唯一 3D NAND IDM、QLC 最强）尚未上市，A 股没有自主量产 QLC NAND 晶圆的标的；② 忆恒创源、忆联信息（企业级 SSD 份额靠前）、英韧科技、得一微、忆芯科技均未上市，不要混入 A 股清单；③ 接口芯片（澜起）属内存接口而非 NAND 主控，关联度弱于联芸/国科微。</p>
+</div>
+
+<h2>四、利好标的分层（按企业级 SSD / AI 推理纯度排序）</h2>
+<div class="card" style="padding:14px">
+<table>
+  <tr>
+    <th>层级 / 代码</th><th>标的</th><th>核心逻辑</th><th>总市值</th><th>PE(TTM)</th><th>YTD</th><th>12/9 盘中</th>
+  </tr>
+  <tr><td><span class="tag hot">核心·整盘</span><br>301666.SZ</td><td><b>大普微</b></td><td>企业级 SSD 全栈自研（主控+固件+模组），A 股最纯 AI 存储标的；PCIe 5.0 / 大容量 QLC / SCM / 可计算存储</td><td>1262 亿</td><td>50.4x</td><td class="up">+528%</td><td class="down">-0.18%</td></tr>
+  <tr><td><span class="tag hot">核心·主控</span><br>688449.SH</td><td><b>联芸科技</b></td><td>国内第三方 SSD 主控龙头（全球份额约 30%），企业级 PCIe 5.0 主控已进入量产测试；<b>12/8 20cm 涨停，题材龙头</b></td><td>197 亿</td><td>52.0x</td><td class="down">-5.2%</td><td class="up">+1.17%</td></tr>
+  <tr><td><span class="tag">核心·整盘</span><br>001309.SZ</td><td><b>德明利</b></td><td>企业级 eSSD 覆盖 E1.S/E1.L/E3.S，进入头部互联网与服务器 OEM；自研双模主控 H3361，前三季企业级存储收入 82.37 亿</td><td>569 亿</td><td>6.0x</td><td class="up">+9.5%</td><td class="down">-0.32%</td></tr>
+  <tr><td><span class="tag">核心·整盘</span><br>301308.SZ</td><td><b>江波龙</b></td><td>存储模组龙头，自研主控出货破 1 亿颗，布局数据中心 QLC SSD 与企业级存储</td><td>932 亿</td><td>6.2x</td><td class="up">+13.7%</td><td class="down">-0.18%</td></tr>
+  <tr><td><span class="tag">核心·整盘</span><br>688525.SH</td><td><b>佰维存储</b></td><td>研发+封测+模组一体，企业级 SSD/RDIMM，与长江存储生态深度协同</td><td>665 亿</td><td>6.9x</td><td class="up">+21.3%</td><td class="up">+0.07%</td></tr>
+  <tr><td><span class="tag">主控·国产</span><br>300672.SZ</td><td><b>国科微</b></td><td>自研固态存储主控搭载国产 CPU IP，全国产供应链交付的代表；PE 高企</td><td>279 亿</td><td>151.4x</td><td class="up">+19.6%</td><td class="down">-1.01%</td></tr>
+  <tr><td><span class="tag">系统·集成</span><br>300302.SZ</td><td><b>同有科技</b></td><td>存储系统集成（非颗粒制造），AI 存储方案；盘中领涨</td><td>108 亿</td><td>34.3x</td><td class="up">+24.5%</td><td class="up">+2.96%</td></tr>
+  <tr><td><span class="tag">系统·服务器</span><br>300857.SZ</td><td><b>协创数据</b></td><td>SSD / 内存条与服务器存储，企业级订单是重点</td><td>672 亿</td><td>19.0x</td><td class="up">+14.2%</td><td class="down">-0.27%</td></tr>
+  <tr><td><span class="tag">接口·弱相关</span><br>688008.SH</td><td><b>澜起科技</b></td><td>全球内存接口芯片龙头，DDR5 RCD；属存储"接口/缓冲"环节，非 NAND 主控</td><td>1774 亿</td><td>46.2x</td><td class="up">+24.0%</td><td class="up">+0.31%</td></tr>
+  <tr><td><span class="tag">分销·弹性</span><br>300475.SZ</td><td><b>香农芯创</b></td><td>存储分销龙头（SK 海力士 HBM 代理），对供需与库存周转高度敏感，非制造端</td><td>487 亿</td><td>8.8x</td><td class="down">-28.3%</td><td class="up">+2.45%</td></tr>
+  <tr><td><span class="tag warn">概念映射</span><br>603316.SH</td><td><b>诚邦股份</b></td><td>12/8 涨停理由含"企业级 SSD"，但主业为园林/装饰，存储属新业务延伸，<b>业绩关联度低</b></td><td>—</td><td>—</td><td>—</td><td>12/8 涨停</td></tr>
+</table>
+<p class="src">来源：行情与估值来自用户已连接 A 股行情接口（2026-12-09 09:58 盘中快照）、domain_search 产业链梳理（2026-12-09）。PE(TTM)、市值随盘中价格波动，YTD 为接口口径。排序依据 = 企业级 SSD / AI 推理业务纯度（定性排序，非量化硬排名）；标注"—"为数据源未覆盖，非编造。</p>
+</div>
+
+<h2>五、盘面验证：题材已被交易一天，今日进入分歧</h2>
+<div class="card">
+  <p><b>12/8（事件后首个交易日）</b>存储链已有异动：<span class="tag hot">联芸科技 688449</span> 20cm 涨停（理由：存储主控+股份回购+企业级 SSD 送样，14:26 封板，首板）；创益通 300991 20cm（高速连接器+存储互连）；诚邦股份 603316 涨停（半导体存储+企业级 SSD）。<b>题材龙头是联芸，不是大普微。</b></p>
+  <p><b>12/9 盘中（09:58）</b>核心整盘大票全线平开/微跌，只有主控龙头联芸和低位补涨（同有 +2.96%、香农 +2.45%）在动——这是典型的"一日脉冲后分化"，不是主升扩散。</p>
+  <div id="c3" class="chart" style="height:360px"></div>
+  <p class="src">来源：用户已连接 A 股行情接口（2026-12-09 09:58 盘中快照）+ 涨停池（2026-12-08 收盘）。盘中数据非最终收盘，红涨绿跌。</p>
+</div>
+
+<div class="risk"><b>盘面结论（工作假设，待右侧确认）：</b>产业逻辑扎实 ≠ 当前就有资金合力。整盘大票（大普微 YTD +528%、PE 50x）位置已高，昨日没跟上；低位主控（联芸 YTD -5.2%）接棒但独木难支。<b>若今日大票继续无放量承接，题材退化为脉冲，只剩龙头独苗。</b>这不是"建仓型行情"的普涨机会，更接近事件驱动的短线博弈。</div>
+
+<h2>六、反向声音与证伪条件</h2>
+<div class="card">
+  <ul>
+    <li><b>存储周期可能提前见顶：</b>伯恩斯坦 2026-12-08 研报警告 NAND 价格 6 个月内见顶、DRAM 12 个月内见顶，将美光/三星/SK 海力士/铠侠目标价近乎腰斩。与大普微同日的异动公告（"AI 带动的企业级 SSD 需求存在波动和不确定性"）相互印证。模组厂利润受晶圆成本、库存节奏影响极大。</li>
+    <li><b>成本优势的辩证：</b>若 NAND 涨价见顶回落，MFlashKV"以廉价闪存换昂贵 HBM"的成本叙事反而更成立；但模组厂会承受库存跌价损失。<b>产业受益 ≠ 股票受益</b>，这两者在本事件上方向可能相反。</li>
+    <li><b>技术证据等级：</b>论文是 A 级但属"自报"，无独立第三方在生产集群复现，无公开企业客户案例。昇腾 950DT 是芯片适配 benchmark，不是"某企业已上线"。Hacker News 主流态度是"方向对，先给生产数据"。</li>
+    <li><b>部署前提未满足：</b>M4 是 2.74T 总参、权重尚未放出，Hugging Face 无仓库——代码 MIT 开源但普通团队自托管不了。"代码开源 ≠ 模型可部署"。</li>
+    <li><b>运维成本没进账：</b>SSD 寿命、故障域、内核模块升级回滚均无长期生产数据；瓶颈从 HBM 容量挪到了 SSD 带宽和运维，省下的 HBM 钱会不会变成 SSD 和运维的钱，尚无答案。</li>
+  </ul>
+  <p><b>明确的证伪条件（出现则工作假设作废）：</b></p>
+  <ul>
+    <li>12/9–12/10 整盘大票持续低走、无放量承接 → 题材退化为一日游；</li>
+    <li>NAND 现货价确认转跌、模组厂库存跌价计提 → 利润逻辑受损；</li>
+    <li>第三方生产集群复现失败，或 SSD 寿命/尾延迟不达标 → 产业逻辑证伪；</li>
+    <li>M4 权重放出后普通集群无法自托管 → 主题降温。</li>
+  </ul>
+</div>
+
+<div class="disc">
+<b>免责声明</b>：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。
+<br><br>数据来源层级：① 一手：MiniMax 官方开源材料、交易所/上市公司公告与互动易；② 非一手（需核实原文）：domain_search 聚合的媒体报道、券商研报引用、技术社区拆解；③ 行情：用户已连接 A 股行情接口，2026-12-09 09:58 盘中快照，非收盘价。
+</div>
+
+</div>
+<script>
+echarts.init(document.getElementById('c1')).setOption({
+  tooltip:{trigger:'axis',formatter:'{b}: {c} 美元/GB'},
+  grid:{left:70,right:50,top:20,bottom:30},
+  xAxis:{type:'value',name:'美元/GB'},
+  yAxis:{type:'category',data:['SSD','DRAM(低)','DRAM(高)','HBM']},
+  series:[{name:'单价',type:'bar',data:[
+    {value:1.25,itemStyle:{color:'#0f9960'}},
+    {value:10,itemStyle:{color:'#5a9fd4'}},
+    {value:34,itemStyle:{color:'#2b6ca3'}},
+    {value:220,itemStyle:{color:'#d92b2b'}}
+  ],label:{show:true,position:'right',formatter:'{c}'},barWidth:'50%'}]
+});
+echarts.init(document.getElementById('c2')).setOption({
+  tooltip:{trigger:'axis'},
+  legend:{data:['MFlashKV(SSD)','全 HBM'],top:0},
+  grid:{left:60,right:20,top:40,bottom:30},
+  xAxis:{type:'category',data:['20ms 口径','25ms 口径']},
+  yAxis:{type:'value',name:'K tokens/s'},
+  series:[
+    {name:'MFlashKV(SSD)',type:'bar',data:[47.6,53.8],itemStyle:{color:'#d92b2b'},label:{show:true,position:'top'}},
+    {name:'全 HBM',type:'bar',data:[38.6,2.1],itemStyle:{color:'#2b6ca3'},label:{show:true,position:'top'}}
+  ]
+});
+echarts.init(document.getElementById('c3')).setOption({
+  tooltip:{trigger:'axis',formatter:'{b}: {c}%'},
+  grid:{left:80,right:40,top:20,bottom:50},
+  xAxis:{type:'category',data:['同有科技','香农芯创','联芸科技','澜起科技','深科技','兆易创新','佰维存储','大普微','江波龙','协创数据','德明利','国科微'],axisLabel:{rotate:30,fontSize:11}},
+  yAxis:{type:'value',name:'涨跌幅 %'},
+  series:[{name:'12/9 盘中',type:'bar',data:[
+    {value:2.96,itemStyle:{color:'#d92b2b'}},
+    {value:2.45,itemStyle:{color:'#d92b2b'}},
+    {value:1.17,itemStyle:{color:'#d92b2b'}},
+    {value:0.31,itemStyle:{color:'#d92b2b'}},
+    {value:0.30,itemStyle:{color:'#d92b2b'}},
+    {value:0.15,itemStyle:{color:'#d92b2b'}},
+    {value:0.07,itemStyle:{color:'#d92b2b'}},
+    {value:-0.18,itemStyle:{color:'#0f9960'}},
+    {value:-0.18,itemStyle:{color:'#0f9960'}},
+    {value:-0.27,itemStyle:{color:'#0f9960'}},
+    {value:-0.32,itemStyle:{color:'#0f9960'}},
+    {value:-1.01,itemStyle:{color:'#0f9960'}}
+  ],label:{show:true,position:'top',formatter:'{c}%',fontSize:10}}]
+});
+</script>
+</body>
+</html>
