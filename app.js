@@ -399,7 +399,7 @@ async function showPool2(){
 /* ── 体系 tab（2026-12-11）────────────────────────────────────
    构建时 qm_webgen.py 把 finance/复盘/体系/*.md → articles/system/，
    理论体系长文 → articles/system/theory.md，并生成 index.json。
-   列表 = 每日体系复盘（日期倒序）；首项固定「理论体系 · 24 章」。 */
+   列表 = 每日体系复盘（日期倒序）。理论体系全文不在此处，已移到「文档 → 理论体系」。 */
 const SYS={idx:null,cur:null};
 async function showSystem(){
   const box=document.getElementById('articleWrap');if(!box)return;
@@ -417,8 +417,7 @@ async function showSystem(){
 }
 function renderSystemList(){
   const box=document.getElementById('articleWrap'),D=SYS.idx||{},items=D.items||[],th=D.theory;
-  box.innerHTML='<div class="learn-head"><b>体系复盘</b><span>九层决策链 · 共 '+items.length+' 期 · 来自 finance/复盘/体系</span></div>'
-    +(th?'<div class="learn-filters"><button class="pf on" data-sys="theory">理论体系 · 24 章</button></div>':'')
+  box.innerHTML='<div class="learn-head"><b>体系复盘</b><span>六维状态 + 临界点 · 共 '+items.length+' 期 · 来自 finance/复盘/体系（理论体系全文见「文档 → 理论体系」）</span></div>'
     +'<div class="learn-list">'+(items.map(x=>
       '<div class="learn-item" data-sys="'+esc(x.file)+'"><div class="li-title">'+esc(x.title)+'</div>'
       +'<div class="li-meta"><span class="li-cat">复盘</span>'+esc(x.date||'—')+' · '+(x.size/1024).toFixed(1)+' KB</div></div>'
