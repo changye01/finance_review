@@ -182,6 +182,8 @@ function boot(){
     {sep:true},
     {v:'four',text:'4分',n:(M.four||[]).length},
     {v:'probe',text:'探针',n:(M.probe||[]).length},
+    {sep:true},
+    {v:'qmrev',text:'复盘历史',n:''},
     ...(subItems.length?[{sep:true},...subItems.map(l=>({v:'pool',l,text:LAYER_NAME[l],n:counts[l]}))]:[]),
   ]);
   th+=`<span class="tab-sep"></span>`;
@@ -233,6 +235,11 @@ function boot(){
       document.getElementById('tip').textContent='体系候选池：接力池（≥2 板）+ 首板竞争池 + 状态迁移；S1 先锋/S2 竞争/S3 核心候选/S4 确认/S5 衰减';
       showPool2(); return;
     }
+    if(view==='qmrev'){
+      lay.classList.add('hide'); art.classList.remove('hide'); emo.classList.add('hide');
+      document.getElementById('tip').textContent='量化复盘历史：按交易日归档的每一期复盘原文（来自 finance/复盘/量化，每次建站自动同步），点日期读全文';
+      showQmRev(); return;
+    }
     if(view==='article'||view==='theory'||view==='think'||view==='learn'){
       lay.classList.add('hide'); art.classList.remove('hide'); emo.classList.add('hide'); showDoc(view);
       document.getElementById('tip').textContent = view==='learn'
@@ -256,7 +263,8 @@ function boot(){
   // URL 参数直进视图（?v=article / think / learn / four / probe），便于分享与测试
   const qp=new URLSearchParams(location.search),dv=qp.get('v');
   if(dv==='learn'&&qp.get('doc')){const d=qp.get('doc');LEARN.cur=d.endsWith('.md')?d:d+'.md';} // ?v=learn&doc=L012 直进某篇
-  if(['article','theory','think','learn','system','pool2','four','probe','emotion'].includes(dv)){
+  if(dv==='qmrev'&&/^\d{4}-\d{2}-\d{2}$/.test(qp.get('date')||''))QMREV.cur=qp.get('date'); // ?v=qmrev&date=2026-12-11 直进某期
+  if(['article','theory','think','learn','qmrev','system','pool2','four','probe','emotion'].includes(dv)){
     const dt=tabs.querySelector(`.tab[data-v="${dv}"],.dm-item[data-v="${dv}"]`); if(dt) setTimeout(()=>dt.click(),0);
   }
   document.getElementById('listBody').addEventListener('click',e=>{
@@ -498,4 +506,82 @@ async function renderLearnDoc(file){
     box.querySelector('.learn-back').addEventListener('click',()=>{LEARN.cur=null;renderLearnList();});
     LEARN.cur=file;
   }catch(e){box.innerHTML='<div class="loading">文章载入失败：'+esc(e.message)+'</div>';}
+}
+
+/* ── 量化复盘历史（2026-12-13）────────────────────────────────
+   用户要求「把量化复盘文章放到『量化』二级菜单，保留复盘历史」：
+   构建时 qm_webgen.sync_qm_reviews() 把 finance/复盘/量化/YYYY-MM-DD-量化标的复盘.md
+   全量同步到 articles/qm/ + index.json（命中／5分／A·B·C 家数／一句话均从正文解析）。
+   列表＝按期倒序（可按月筛），点日期读全文，文末可上一期／下一期连续回看。
+   口径缺口照实留空：早期期次没有主表 → 分层显示「—」，不当 0。 */
+const QMREV={items:null,cur:null,month:'全部'};
+async function showQmRev(){
+  const box=document.getElementById('articleWrap');if(!box)return;
+  box.dataset.key='qmrev';box.dataset.loaded='1';
+  if(!QMREV.items){
+    box.innerHTML='<div class="loading">复盘历史载入中…</div>';
+    try{
+      const r=await fetch('./articles/qm/index.json?t='+Date.now(),{cache:'no-store'});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      QMREV.items=(await r.json()).items||[];
+      const n=document.querySelector('#qmM .dm-item[data-v="qmrev"] .n');if(n)n.textContent=QMREV.items.length;
+    }catch(e){box.innerHTML='<div class="loading">复盘历史载入失败：'+esc(e.message)+'</div>';return;}
+  }
+  if(QMREV.cur) return renderQmRevDoc(QMREV.cur);
+  renderQmRevList();
+}
+function qmrStat(x){
+  const s=[];
+  if(x.hit!=null)s.push('<span class="qmr-k">命中</span>'+x.hit);
+  if(x.five!=null)s.push('<span class="qmr-k">5分</span>'+x.five);
+  const abc=['A','B','C'].filter(k=>x[k]!=null).map(k=>k+' '+x[k]).join(' · ');
+  if(abc)s.push('<span class="qmr-abc">'+abc+'</span>');
+  return s.join('<span class="qmr-dot">|</span>');
+}
+function renderQmRevList(){
+  const box=document.getElementById('articleWrap');
+  const months=['全部',...[...new Set(QMREV.items.map(x=>String(x.date).slice(0,7)))].sort().reverse()];
+  const items=QMREV.items.filter(x=>QMREV.month==='全部'||String(x.date).slice(0,7)===QMREV.month);
+  box.innerHTML='<div class="learn-head"><b>量化复盘历史</b><span>共 '+QMREV.items.length+' 期 · 按交易日倒序 · 来自 finance/复盘/量化 · 每次建站自动同步</span></div>'
+    +'<div class="learn-filters">'+months.map(m=>'<button class="pf '+(QMREV.month===m?'on':'')+'" data-m="'+esc(m)+'">'+(m==='全部'?'全部':m)+'</button>').join('')+'</div>'
+    +'<div class="learn-list">'+(items.map(x=>
+      '<div class="learn-item qmr-item" data-date="'+esc(x.date)+'">'
+      +'<div class="li-title"><span class="qmr-date">'+esc(x.date)+'</span>'+(x.excerpt?'':' 量化标的复盘')+'</div>'
+      +(x.excerpt?'<div class="qmr-ex">'+esc(x.excerpt)+'</div>':'')
+      +'<div class="li-meta">'+qmrStat(x)+'<span class="qmr-dot">|</span>'+(x.size/1024).toFixed(1)+' KB</div></div>'
+    ).join('')||'<div class="loading">该月份下暂无复盘</div>')+'</div>';
+  box.querySelectorAll('.learn-filters button').forEach(b=>b.addEventListener('click',()=>{QMREV.month=b.dataset.m;renderQmRevList();}));
+  box.querySelectorAll('.qmr-item').forEach(el=>el.addEventListener('click',()=>renderQmRevDoc(el.dataset.date)));
+}
+async function renderQmRevDoc(date){
+  const box=document.getElementById('articleWrap');
+  const list=QMREV.items||[], i=list.findIndex(x=>x.date===date), rec=list[i];
+  box.innerHTML='<div class="loading">复盘载入中…</div>';
+  try{
+    const r=await fetch('./articles/qm/'+encodeURIComponent(date)+'.md?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const text=await r.text();
+    if(!window.marked)throw new Error('marked 未加载');
+    const older=list[i+1], newer=list[i-1];   // 列表是倒序：i+1 更早、i-1 更新
+    box.innerHTML='<div class="learn-doc"><div class="qmr-bar">'
+      +'<button class="learn-back">← 返回历史列表</button>'
+      +'<span class="qmr-nav">'
+      +(newer?'<button class="learn-back qmr-go" data-date="'+esc(newer.date)+'">← 更新一期 '+esc(newer.date)+'</button>':'')
+      +(older?'<button class="learn-back qmr-go" data-date="'+esc(older.date)+'">更早一期 '+esc(older.date)+' →</button>':'')
+      +'</span></div>'
+      +(rec?'<div class="qmr-meta">'+qmrStat(rec)+'</div>':'')
+      +'<div class="md">'+mdRender(text)+'</div></div>';
+    box.querySelectorAll('.md pre').forEach(pre=>{
+      const lang=((pre.querySelector('code')||{}).className||'').match(/language-([\w-]+)/);
+      if(!lang||lang[1]==='text') pre.classList.add('md-raw');
+    });
+    box.querySelectorAll('table').forEach(t=>{
+      if(t.parentElement.classList.contains('md-tw'))return;
+      const w=document.createElement('div');w.className='md-tw';
+      t.parentNode.insertBefore(w,t);w.appendChild(t);
+    });
+    box.querySelector('.learn-back:not(.qmr-go)').addEventListener('click',()=>{QMREV.cur=null;renderQmRevList();});
+    box.querySelectorAll('.qmr-go').forEach(b=>b.addEventListener('click',()=>renderQmRevDoc(b.dataset.date)));
+    QMREV.cur=date;
+  }catch(e){box.innerHTML='<div class="loading">复盘载入失败：'+esc(e.message)+'</div>';}
 }
