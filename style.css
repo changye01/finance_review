@@ -328,3 +328,23 @@ table.lst td.mono{font-family:ui-monospace,Menlo,monospace}
   .em-jj-row{gap:6px}
   .em-jj{flex:1 1 calc(50% - 3px);min-width:0;justify-content:center;padding:4px 6px;font-size:10.5px}
 }
+
+/* ── 候选池 tab（2026-12-11）────────────────────────────── */
+.pc-h{margin:18px 0 8px;font-size:14px;font-weight:600;color:var(--fg,#e6e8ee)}
+.pc-t{width:100%;font-size:12.5px}
+.pc-t th{position:sticky;top:0;background:var(--bg2,#181b22);text-align:left;padding:6px 8px;font-weight:600;white-space:nowrap}
+.pc-t td{padding:5px 8px;border-top:1px solid var(--line,#262a33);vertical-align:top}
+.pc-t .num{text-align:right;font-variant-numeric:tabular-nums}
+.pc-t .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;opacity:.85}
+.pc-t .sm{font-size:12px;opacity:.85;max-width:420px}
+.pc-b{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11.5px;font-weight:600;line-height:1.5}
+.pc-s1{background:rgba(120,170,255,.16);color:#7aaaff}
+.pc-s2{background:rgba(255,196,84,.16);color:#ffc454}
+.pc-s3{background:rgba(120,220,160,.16);color:#78dca0}
+.pc-s4{background:rgba(120,220,160,.28);color:#4dd08a}
+.pc-s5{background:rgba(255,120,120,.16);color:#ff7878}
+.pc-up{color:#f0616d}
+.pc-dn{color:#3fb27f}
+
+/* 二级菜单分隔线（2026-12-11） */
+.dm-sep{height:1px;margin:4px 6px;background:var(--line,#262a33);opacity:.8}

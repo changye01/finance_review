@@ -93,7 +93,7 @@ function renderOverview(counts){
   });
   h+='</div><div class="ov-sec"><div class="ov-h">分层口径</div>';
   ORDER.filter(l=>counts[l]).forEach(l=>{h+=`<div class="ov-def"><b>${LAYER_NAME[l]}</b><span>${LAYER_TIP[l]}</span></div>`;});
-  h+='</div><div class="ov-sec"><div class="ov-h">探针</div><div class="ov-def"><span>命中 ${(M.probe||[]).length} 只 · 命中≠可买，完整口径见列表上方说明</span></div></div>';
+  h+=`</div><div class="ov-sec"><div class="ov-h">探针</div><div class="ov-def"><span>命中 ${(M.probe||[]).length} 只 · 命中≠可买，完整口径见列表上方说明</span></div></div>`;
   const f4=M.four||[];
   if(f4.length){
     const mc={};f4.forEach(s=>{const k=s.miss||'—';mc[k]=(mc[k]||0)+1;});
@@ -108,13 +108,14 @@ function renderOverview(counts){
   const ov=document.getElementById('overview');ov.innerHTML=h;
   ov.querySelectorAll('[data-miss]').forEach(b=>b.addEventListener('click',()=>{
     view='four';probeFilter='miss'+b.dataset.miss;sortKey=null;sortDir=1;
-    document.querySelectorAll('#tabs .tab').forEach(t=>t.classList.toggle('on',t.dataset.v==='four'));
+    document.querySelectorAll('#tabs .tab,#tabs .dm-item').forEach(t=>t.classList.toggle('on',t.dataset.v==='four'));
     setupView();renderList();
   }));
   ov.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{
     view='pool';curLayer=b.dataset.l;sortKey=null;sortDir=1;
     document.querySelectorAll('#tabs .tab,#tabs .dm-item').forEach(t=>t.classList.toggle('on',t.dataset.v==='pool'&&t.dataset.l===b.dataset.l));
-    syncSubLabel(b.dataset.l);
+    {const g=document.getElementById('qmG');if(g){g.classList.add('on');
+      g.innerHTML='量化 · '+(LSHORT[b.dataset.l]||LAYER_NAME[b.dataset.l]||b.dataset.l)+' <span class="caret">▾</span>';}}
     setupView();renderList();
   }));
 }
@@ -157,50 +158,88 @@ function boot(){
   const pm=M.probe_meta||{};
   document.getElementById('footer').innerHTML=`<b>口径</b>　日线：${M.caliber.daily}<br>　　　　月线：${M.caliber.monthly}<br>　　　　指标：${M.caliber.indicators}<br><b>4 分</b>　五条打分缺一条的观察池（${(M.four||[]).length} 只，首达 ${(M.four||[]).filter(x=>x.fresh).length} 只），不分层、不进 A/B/C 池、不与 5 分合并计数；「缺」列见 4 分速览 tab 说明。<br><b>探针</b>　${pm.file||'缺'}，固定筛选 ${pm.window||'—'}（全窗 ${pm.total_all||0} → ${pm.total||0} 只），与 A/B/C 池不合并计数。命中≠可买。<br><b>边界</b>　主观分层，不构成建议。静态快照，复盘后须重跑并发布。`;
   const counts={};ORDER.forEach(l=>counts[l]=M.stocks.filter(s=>s.layer===l).length);
-  // 标签栏按操作动线重排（2026-12-10）：看盘 → 选票 → 备选 → 次级 → 阅读
-  // 徽标全部保留；组名用弱化小字；恢复/掉出/回榜是复盘态，收进「状态」下拉，不再平铺占操作位。
+  // 标签栏：四个一级入口 + 二级下拉（2026-12-11 用户要求「标签太多，做二级」）
+  //   情绪（单）｜ 体系 ▾（体系复盘/候选池）｜ 量化 ▾（全部/A/B/C/4分/探针/状态）｜ 文档 ▾（复盘/think/学习）
   const grp=t=>`<span class="tab-grp">${t}</span>`;
   const subItems=SUB_STATES.filter(l=>counts[l]);
-  let th=grp('看盘')+`<div class="tab emo" data-v="emotion" title="短线侠情绪：日线 + 当日分时">情绪</div>`;
-  th+=`<span class="tab-sep"></span>`+grp('选票');
-  th+=`<div class="tab on" data-v="pool" data-l="__all" title="全部标的">全部 <span class="n">${M.stocks.length}</span></div>`;
-  ['A','B','C'].forEach(l=>{if(counts[l])th+=`<div class="tab" data-v="pool" data-l="${l}" title="${LAYER_NAME[l]}">${LSHORT[l]||l} <span class="n">${counts[l]}</span></div>`;});
-  th+=`<span class="tab-sep"></span>`+grp('备选');
-  th+=`<div class="tab four" data-v="four" title="4 分速览：五条打分缺一条的观察池">4分 <span class="n">${(M.four||[]).length}</span></div>`;
-  th+=`<div class="tab probe" data-v="probe" title="t_45 探针">探针 <span class="n">${(M.probe||[]).length}</span></div>`;
-  th+=`<span class="tab-sep"></span>`+grp('次级');
-  th+=`<span class="doc-anchor"><div class="tab docgroup" id="subGroup" data-v="__sub" title="恢复观察 / 掉出预筛 / 4分回榜：复盘态，不参与当日分层">状态 <span class="n">${subItems.reduce((s,l)=>s+counts[l],0)}</span> <span class="caret">▾</span></div>`
-    +`<div class="doc-menu hide" id="subMenu">`
-    +(subItems.length?subItems.map(l=>`<div class="dm-item" data-v="pool" data-l="${l}" title="${LAYER_NAME[l]}">${LAYER_NAME[l]} <span class="n">${counts[l]}</span></div>`).join(''):`<div class="dm-item muted">本日无次级状态</div>`)
+  const menu=(id,label,items)=>
+    `<span class="doc-anchor"><div class="tab docgroup" id="${id}G" data-menu="${id}M" data-base="${label}">${label} <span class="caret">▾</span></div>`
+    +`<div class="doc-menu hide" id="${id}M">`
+    +items.map(it=>it.sep?'<div class="dm-sep"></div>'
+      :`<div class="dm-item" data-v="${it.v}"${it.l?` data-l="${it.l}"`:''}>${it.text}${it.n!=null?` <span class="n">${it.n}</span>`:''}</div>`).join('')
     +`</div></span>`;
-  th+=`<span class="tab-sep"></span>`+grp('阅读');
-  th+=`<span class="doc-anchor"><div class="tab docgroup" id="docGroup" data-v="__doc" title="复盘文章 / think / 学习文章">文档 <span class="caret">▾</span></div>`
-    +`<div class="doc-menu hide" id="docMenu">`
-    +`<div class="dm-item" data-v="article">复盘文章</div>`
-    +`<div class="dm-item" data-v="think">think</div>`
-    +`<div class="dm-item" data-v="learn">学习文章 <span class="n">—</span></div></div></span>`;
+
+  let th=grp('情绪')+`<div class="tab emo" data-v="emotion" title="短线侠情绪：日线 + 当日分时">情绪</div>`;
+  th+=`<span class="tab-sep"></span>`;
+  th+=menu('sys','体系',[
+    {v:'system',text:'体系复盘'},
+    {v:'pool2',text:'候选池'},
+  ]);
+  th+=`<span class="tab-sep"></span>`;
+  th+=menu('qm','量化',[
+    {v:'pool',l:'__all',text:'全部',n:M.stocks.length},
+    ...['A','B','C'].filter(l=>counts[l]).map(l=>({v:'pool',l,text:LSHORT[l]||l,n:counts[l]})),
+    {sep:true},
+    {v:'four',text:'4分',n:(M.four||[]).length},
+    {v:'probe',text:'探针',n:(M.probe||[]).length},
+    ...(subItems.length?[{sep:true},...subItems.map(l=>({v:'pool',l,text:LAYER_NAME[l],n:counts[l]}))]:[]),
+  ]);
+  th+=`<span class="tab-sep"></span>`;
+  th+=menu('doc','文档',[
+    {v:'article',text:'复盘文章'},
+    {v:'theory',text:'理论体系 · 49 章'},
+    {v:'think',text:'think'},
+    {v:'learn',text:'学习文章'},
+  ]);
   const tabs=document.getElementById('tabs');tabs.innerHTML=th;
-  const docGroup=document.getElementById('docGroup'),docMenu=document.getElementById('docMenu');
-  const subGroup=document.getElementById('subGroup'),subMenu=document.getElementById('subMenu');
-  document.addEventListener('click',e=>{if(!e.target.closest('#tabs')){docMenu.classList.add('hide');subMenu.classList.add('hide');}});
+  {const g=document.getElementById('qmG');if(g){g.classList.add('on');
+   g.innerHTML='量化 · 全部 <span class="caret">▾</span>';}}
+  const closeMenus=()=>tabs.querySelectorAll('.doc-menu').forEach(m=>m.classList.add('hide'));
+  const resetGroups=()=>tabs.querySelectorAll('.docgroup').forEach(g=>{
+    g.classList.remove('on');g.innerHTML=g.dataset.base+' <span class="caret">▾</span>';
+  });
+  document.addEventListener('click',e=>{if(!e.target.closest('#tabs'))closeMenus();});
   tabs.addEventListener('click',e=>{
-    if(e.target.closest('#docGroup')){docMenu.classList.toggle('hide');subMenu.classList.add('hide');return;}
-    if(e.target.closest('#subGroup')){subMenu.classList.toggle('hide');docMenu.classList.add('hide');return;}
+    const g=e.target.closest('.docgroup');
+    if(g){
+      const m=document.getElementById(g.dataset.menu);
+      const wasOpen=m&&!m.classList.contains('hide');
+      closeMenus(); if(m&&!wasOpen)m.classList.remove('hide');
+      return;
+    }
     const t=e.target.closest('.tab,.dm-item');if(!t)return;
-    if(t.dataset.v==='__doc'||t.dataset.v==='__sub')return;
-    docMenu.classList.add('hide');subMenu.classList.add('hide');
+    closeMenus();
     tabs.querySelectorAll('.tab,.dm-item').forEach(x=>x.classList.remove('on'));t.classList.add('on');
-    syncDocLabel(t.dataset.v);
-    syncSubLabel(t.dataset.l||'');
+    // 二级项：一级标签显示「组名 · 项名」
+    if(t.classList.contains('dm-item')){
+      resetGroups();
+      const gEl=t.closest('.doc-anchor')?.querySelector('.docgroup');
+      if(gEl){
+        gEl.classList.add('on');
+        gEl.innerHTML=gEl.dataset.base+' · '+t.textContent.replace(/\s*\d+\s*$/,'').trim()+' <span class="caret">▾</span>';
+      }
+    }
     view=t.dataset.v;const isEmo=view==='emotion';
     curLayer=t.dataset.l||'__all';sortKey=null;sortDir=1;
     const art=document.getElementById('articleWrap'),lay=document.querySelector('.layout');
     const emo=document.getElementById('emotionWrap');
-    if(view==='article'||view==='think'||view==='learn'){
+    if(view==='system'){
+      lay.classList.add('hide'); art.classList.remove('hide'); emo.classList.add('hide');
+      document.getElementById('tip').textContent='体系：九层决策链 + 每日体系复盘 + 理论体系长文（来自 finance/复盘/体系 与 finance/文章）';
+      showSystem(); return;
+    }
+    if(view==='pool2'){
+      lay.classList.add('hide'); art.classList.remove('hide'); emo.classList.add('hide');
+      document.getElementById('tip').textContent='体系候选池：接力池（≥2 板）+ 首板竞争池 + 状态迁移；S1 先锋/S2 竞争/S3 核心候选/S4 确认/S5 衰减';
+      showPool2(); return;
+    }
+    if(view==='article'||view==='theory'||view==='think'||view==='learn'){
       lay.classList.add('hide'); art.classList.remove('hide'); emo.classList.add('hide'); showDoc(view);
       document.getElementById('tip').textContent = view==='learn'
         ? '学习文章：来自 finance/文章，每次重建看板自动同步最新内容；点标题阅读，支持按分类筛选。'
-        : (view==='think' ? 'think 随手记（原样保留换行）' : '最新一期量化标的复盘 MD');
+        : (view==='think' ? 'think 随手记（原样保留换行）'
+          : (view==='theory' ? '理论体系全文（49 章，来自 finance/文章/学习-2026-12-10-A股短线交易理论体系.md）'
+            : '最新一期量化标的复盘 MD'));
       return;
     }
     if(isEmo){
@@ -217,7 +256,7 @@ function boot(){
   // URL 参数直进视图（?v=article / think / learn / four / probe），便于分享与测试
   const qp=new URLSearchParams(location.search),dv=qp.get('v');
   if(dv==='learn'&&qp.get('doc')){const d=qp.get('doc');LEARN.cur=d.endsWith('.md')?d:d+'.md';} // ?v=learn&doc=L012 直进某篇
-  if(['article','think','learn','four','probe','emotion'].includes(dv)){
+  if(['article','theory','think','learn','system','pool2','four','probe','emotion'].includes(dv)){
     const dt=tabs.querySelector(`.tab[data-v="${dv}"],.dm-item[data-v="${dv}"]`); if(dt) setTimeout(()=>dt.click(),0);
   }
   document.getElementById('listBody').addEventListener('click',e=>{
@@ -274,13 +313,14 @@ function mdRender(text){
    构建时 qm_webgen.py 把当日复盘 MD → articles/latest.md、
    finance/think → articles/think.md。懒加载：首次点 tab 才下载，
    两个 tab 共用同一容器，按 key 缓存，来回切换不重复请求。 */
-const DOC={article:{file:'latest.md',md:true},think:{file:'think.md',md:false}};
+const DOC={article:{file:'latest.md',md:true},think:{file:'think.md',md:false},
+  theory:{file:'system/theory.md',md:true}};
 async function showDoc(key){
   if(key==='learn') return showLearn();
   const box=document.getElementById('articleWrap'),cfg=DOC[key];
   if(!box||!cfg) return;
   if(box.dataset.loaded==='1'&&box.dataset.key===key) return;
-  const label=key==='think'?'think':'文章';
+  const label=key==='think'?'think':(key==='theory'?'理论体系':'文章');
   box.innerHTML='<div class="loading">'+label+'载入中…</div>';
   try{
     const r=await fetch('./articles/'+cfg.file+'?t='+Date.now(),{cache:'no-store'});
@@ -311,6 +351,96 @@ async function showDoc(key){
 }
 function showArticle(){return showDoc('article');}
 
+/* ── 候选池 tab（2026-12-11）──────────────────────────────────
+   数据：站点根 pool.json（scripts/sr_pool_json.py 生成，读复盘库 candidates/candidate_log）。
+   三段：① 摘要 ② 接力池 + 首板池（在池） ③ 按日迁移 + 最近流水。 */
+const POOL2={data:null};
+async function showPool2(){
+  const box=document.getElementById('articleWrap');if(!box)return;
+  box.dataset.key='pool2';box.dataset.loaded='1';
+  box.innerHTML='<div class="loading">候选池载入中…</div>';
+  try{
+    if(!POOL2.data){
+      const r=await fetch('./pool.json?t='+Date.now(),{cache:'no-store'});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      POOL2.data=await r.json();
+    }
+  }catch(e){box.innerHTML='<div class="loading">候选池载入失败：'+esc(e.message)+'</div>';return;}
+  const D=POOL2.data,S=D.summary||{},R=(D.pools&&D.pools['接力'])||[],F=(D.pools&&D.pools['首板'])||[];
+  const act=a=>a.filter(x=>x.status==='active');
+  const ra=act(R),fa=act(F);
+  const badge=s=>'<span class="pc-b pc-'+String(s).toLowerCase()+'">'+esc(s||'-')+'</span>';
+  const rowR=x=>'<tr><td>'+esc(x.name)+'</td><td class="mono">'+esc(x.symbol)+'</td><td>'+badge(x.state)+'</td>'
+    +'<td class="num">'+(x.board||'—')+'</td><td class="sm">'+esc((x.thesis||'').split('｜').slice(1).join(' · '))+'</td>'
+    +'<td class="sm">'+esc(x.entered||'')+'</td></tr>';
+  const rowF=x=>'<tr><td>'+esc(x.name)+'</td><td class="mono">'+esc(x.symbol)+'</td><td>'+badge(x.state)+'</td>'
+    +'<td class="sm">'+esc(x.thesis||'')+'</td><td class="sm">'+esc(x.entered||'')+'</td></tr>';
+  const bd=(D.by_date||[]).slice().reverse().map(b=>
+    '<tr><td class="mono">'+esc(b.date)+'</td><td class="num">'+b.new_relay+'</td><td class="num">'+b.new_first+'</td>'
+    +'<td class="num">'+b.upgraded+'</td><td class="num pc-up">'+b.promoted+'</td><td class="num pc-dn">'+b.eliminated+'</td></tr>').join('');
+  const flow=(D.flow||[]).filter(f=>f.reason!=='建池（首板）'&&f.reason!=='建池（≥2板）').slice(0,60).map(f=>
+    '<tr><td class="mono">'+esc(f.date)+'</td><td>'+esc(f.name||f.symbol)+'</td><td>'+esc(f.pool)+'</td>'
+    +'<td>'+esc(f.from||'-')+' → '+esc(f.to||'-')+'</td><td class="sm">'+esc(f.reason)+'</td></tr>').join('');
+  box.innerHTML='<div class="learn-head"><b>体系候选池</b><span>'+esc(S.date||'')+' · 接力在池 '+ra.length
+    +' · 首板在池 '+fa.length+' · 首板晋级率 '+(S.promote_rate==null?'—':S.promote_rate+'%')+'（窗口 '+esc(S.window||'')+'）</span></div>'
+    +'<h3 class="pc-h">接力池（≥2 板） · '+ra.length+' 只</h3>'
+    +'<div class="md-tw"><table class="lst pc-t"><thead><tr><th>名称</th><th>代码</th><th>状态</th><th>板数</th><th>题材 / 成交额</th><th>入池</th></tr></thead><tbody>'
+    +(ra.map(rowR).join('')||'<tr><td colspan="6">无</td></tr>')+'</tbody></table></div>'
+    +'<h3 class="pc-h">首板竞争池 · '+fa.length+' 只</h3>'
+    +'<div class="md-tw"><table class="lst pc-t"><thead><tr><th>名称</th><th>代码</th><th>状态</th><th>题材 / 成交额</th><th>入池</th></tr></thead><tbody>'
+    +(fa.map(rowF).join('')||'<tr><td colspan="5">无</td></tr>')+'</tbody></table></div>'
+    +'<h3 class="pc-h">按日迁移</h3>'
+    +'<div class="md-tw"><table class="lst pc-t"><thead><tr><th>日期</th><th>新建接力</th><th>新建首板</th><th>S2→S3</th><th>晋级接力</th><th>淘汰</th></tr></thead><tbody>'+bd+'</tbody></table></div>'
+    +'<h3 class="pc-h">最近迁移（不含建池）</h3>'
+    +'<div class="md-tw"><table class="lst pc-t"><thead><tr><th>日期</th><th>标的</th><th>池</th><th>迁移</th><th>原因</th></tr></thead><tbody>'
+    +(flow||'<tr><td colspan="5">无</td></tr>')+'</tbody></table></div>';
+}
+
+/* ── 体系 tab（2026-12-11）────────────────────────────────────
+   构建时 qm_webgen.py 把 finance/复盘/体系/*.md → articles/system/，
+   理论体系长文 → articles/system/theory.md，并生成 index.json。
+   列表 = 每日体系复盘（日期倒序）；首项固定「理论体系 · 24 章」。 */
+const SYS={idx:null,cur:null};
+async function showSystem(){
+  const box=document.getElementById('articleWrap');if(!box)return;
+  box.dataset.key='system';box.dataset.loaded='1';
+  if(!SYS.idx){
+    box.innerHTML='<div class="loading">体系数据载入中…</div>';
+    try{
+      const r=await fetch('./articles/system/index.json?t='+Date.now(),{cache:'no-store'});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      SYS.idx=await r.json();
+    }catch(e){box.innerHTML='<div class="loading">体系数据载入失败：'+esc(e.message)+'</div>';return;}
+  }
+  if(SYS.cur) return renderSystemDoc(SYS.cur);
+  renderSystemList();
+}
+function renderSystemList(){
+  const box=document.getElementById('articleWrap'),D=SYS.idx||{},items=D.items||[],th=D.theory;
+  box.innerHTML='<div class="learn-head"><b>体系复盘</b><span>九层决策链 · 共 '+items.length+' 期 · 来自 finance/复盘/体系</span></div>'
+    +(th?'<div class="learn-filters"><button class="pf on" data-sys="theory">理论体系 · 24 章</button></div>':'')
+    +'<div class="learn-list">'+(items.map(x=>
+      '<div class="learn-item" data-sys="'+esc(x.file)+'"><div class="li-title">'+esc(x.title)+'</div>'
+      +'<div class="li-meta"><span class="li-cat">复盘</span>'+esc(x.date||'—')+' · '+(x.size/1024).toFixed(1)+' KB</div></div>'
+    ).join('')||'<div class="loading">暂无体系复盘</div>')+'</div>';
+  box.querySelectorAll('[data-sys]').forEach(el=>el.addEventListener('click',()=>renderSystemDoc(el.dataset.sys)));
+}
+async function renderSystemDoc(file){
+  const box=document.getElementById('articleWrap');
+  box.innerHTML='<div class="loading">载入中…</div>';
+  try{
+    const r=await fetch('./articles/system/'+encodeURIComponent(file)+'?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const text=await r.text();
+    if(!window.marked)throw new Error('marked 未加载');
+    box.innerHTML='<div class="learn-doc"><button class="learn-back">← 返回体系列表</button><div class="md">'+mdRender(text)+'</div></div>';
+    box.querySelectorAll('table').forEach(t=>{if(t.parentElement.classList.contains('md-tw'))return;
+      const w=document.createElement('div');w.className='md-tw';t.parentNode.insertBefore(w,t);w.appendChild(t);});
+    box.querySelector('.learn-back').addEventListener('click',()=>{SYS.cur=null;renderSystemList();});
+    SYS.cur=file;
+  }catch(e){box.innerHTML='<div class="loading">载入失败：'+esc(e.message)+'</div>';}
+}
+
 /* ── 学习文章 tab（2026-11-30）────────────────────────────────
    构建时 qm_webgen.py 把 finance/文章 全量同步到 articles/learn/，
    并生成 index.json（含分类/日期/大小）。列表懒加载，点标题读正文；
@@ -327,7 +457,7 @@ async function showLearn(){
       const r=await fetch('./articles/learn/index.json?t='+Date.now(),{cache:'no-store'});
       if(!r.ok)throw new Error('HTTP '+r.status);
       LEARN.items=(await r.json()).items||[];
-      const n=document.querySelector('#docMenu .dm-item[data-v="learn"] .n');if(n)n.textContent=LEARN.items.length;
+      const n=document.querySelector('#docM .dm-item[data-v="learn"] .n');if(n)n.textContent=LEARN.items.length;
     }catch(e){box.innerHTML='<div class="loading">学习文章载入失败：'+esc(e.message)+'</div>';return;}
   }
   if(LEARN.cur) return renderLearnDoc(LEARN.cur);
