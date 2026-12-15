@@ -34,6 +34,23 @@ function syncDocLabel(v){
 let M=null,view='pool',curLayer='__all',probeFilter='all',sortKey=null,sortDir=1,query='';
 let SNAP=null,ovMode=(new URLSearchParams(location.search)).get('ov')==='hist'?'hist':'now'; // SNAP=历史快照；ovMode=右栏 概览/迁移
 
+/* ── URL 状态同步（2026-12-15）─────────────────────────────────
+   以前只有 detail.html 写 URL，主看板点 tab／进文章不改 URL → F5 刷新回默认池页。
+   现在每次切视图／进文章／返回列表都 replaceState 写回 query，刷新停在当前页：
+     ?v=system&file=2026-12-15-体系复盘.md ｜ ?v=learn&doc=xxx ｜ ?v=qmrev&date=YYYY-MM-DD
+     ｜ ?v=article|theory|think|pool2|four|probe|emotion
+   用 replaceState（不新增历史条目，浏览器返回键行为不变）；其余参数（sharecode 等）原样保留。 */
+function syncUrl(){
+  const q=new URLSearchParams(location.search);
+  const v=(typeof view==='string'&&view)?view:'pool';
+  if(v==='pool')q.delete('v');else q.set('v',v);
+  if(v==='system'&&SYS.cur)q.set('file',SYS.cur);else q.delete('file');
+  if(v==='learn'&&LEARN.cur)q.set('doc',String(LEARN.cur).replace(/\.md$/,''));else q.delete('doc');
+  if(v==='qmrev'&&QMREV.cur)q.set('date',QMREV.cur);else q.delete('date');
+  const s=q.toString();
+  history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash);
+}
+
 function ctx(){return {view,layer:curLayer,probeFilter,sortKey,sortDir,query};}
 function dataset(){return orderedList(M,ctx());}
 function cell(x,c){
@@ -223,6 +240,7 @@ function boot(){
     }
     view=t.dataset.v;const isEmo=view==='emotion';
     curLayer=t.dataset.l||'__all';sortKey=null;sortDir=1;
+    syncUrl();
     const art=document.getElementById('articleWrap'),lay=document.querySelector('.layout');
     const emo=document.getElementById('emotionWrap');
     if(view==='system'){
@@ -264,6 +282,7 @@ function boot(){
   const qp=new URLSearchParams(location.search),dv=qp.get('v');
   if(dv==='learn'&&qp.get('doc')){const d=qp.get('doc');LEARN.cur=d.endsWith('.md')?d:d+'.md';} // ?v=learn&doc=L012 直进某篇
   if(dv==='qmrev'&&/^\d{4}-\d{2}-\d{2}$/.test(qp.get('date')||''))QMREV.cur=qp.get('date'); // ?v=qmrev&date=2026-12-11 直进某期
+  if(dv==='system'&&qp.get('file'))SYS.cur=qp.get('file'); // ?v=system&file=2026-12-15-体系复盘.md 直进某篇
   if(['article','theory','think','learn','qmrev','system','pool2','four','probe','emotion'].includes(dv)){
     const dt=tabs.querySelector(`.tab[data-v="${dv}"],.dm-item[data-v="${dv}"]`); if(dt) setTimeout(()=>dt.click(),0);
   }
@@ -454,9 +473,9 @@ async function renderSystemDoc(file){
       +'<div class="md">'+mdRender(text)+'</div></div>';
     box.querySelectorAll('table').forEach(t=>{if(t.parentElement.classList.contains('md-tw'))return;
       const w=document.createElement('div');w.className='md-tw';t.parentNode.insertBefore(w,t);w.appendChild(t);});
-    box.querySelector('.learn-back:not(.qmr-go)').addEventListener('click',()=>{SYS.cur=null;renderSystemList();});
+    box.querySelector('.learn-back:not(.qmr-go)').addEventListener('click',()=>{SYS.cur=null;renderSystemList();syncUrl();});
     box.querySelectorAll('.qmr-go').forEach(b=>b.addEventListener('click',()=>renderSystemDoc(b.dataset.sysGo)));
-    SYS.cur=file;
+    SYS.cur=file;syncUrl();
   }catch(e){box.innerHTML='<div class="loading">载入失败：'+esc(e.message)+'</div>';}
 }
 
@@ -515,8 +534,8 @@ async function renderLearnDoc(file){
       const w=document.createElement('div');w.className='md-tw';
       t.parentNode.insertBefore(w,t);w.appendChild(t);
     });
-    box.querySelector('.learn-back').addEventListener('click',()=>{LEARN.cur=null;renderLearnList();});
-    LEARN.cur=file;
+    box.querySelector('.learn-back').addEventListener('click',()=>{LEARN.cur=null;renderLearnList();syncUrl();});
+    LEARN.cur=file;syncUrl();
   }catch(e){box.innerHTML='<div class="loading">文章载入失败：'+esc(e.message)+'</div>';}
 }
 
@@ -592,8 +611,8 @@ async function renderQmRevDoc(date){
       const w=document.createElement('div');w.className='md-tw';
       t.parentNode.insertBefore(w,t);w.appendChild(t);
     });
-    box.querySelector('.learn-back:not(.qmr-go)').addEventListener('click',()=>{QMREV.cur=null;renderQmRevList();});
+    box.querySelector('.learn-back:not(.qmr-go)').addEventListener('click',()=>{QMREV.cur=null;renderQmRevList();syncUrl();});
     box.querySelectorAll('.qmr-go').forEach(b=>b.addEventListener('click',()=>renderQmRevDoc(b.dataset.date)));
-    QMREV.cur=date;
+    QMREV.cur=date;syncUrl();
   }catch(e){box.innerHTML='<div class="loading">复盘载入失败：'+esc(e.message)+'</div>';}
 }
