@@ -440,10 +440,22 @@ async function renderSystemDoc(file){
     if(!r.ok)throw new Error('HTTP '+r.status);
     const text=await r.text();
     if(!window.marked)throw new Error('marked 未加载');
-    box.innerHTML='<div class="learn-doc"><button class="learn-back">← 返回体系列表</button><div class="md">'+mdRender(text)+'</div></div>';
+    // 上下期导航（2026-12-15）：与「量化复盘历史」同款；只在「每日体系复盘」之间跳，回测类不参与
+    const all=(SYS.idx&&SYS.idx.items)||[];
+    const daily=all.filter(x=>/-体系复盘\.md$/.test(x.file||''));
+    const i=daily.findIndex(x=>x.file===file);
+    const newer=i>0?daily[i-1]:null, older=(i>=0&&i<daily.length-1)?daily[i+1]:null;
+    box.innerHTML='<div class="learn-doc"><div class="qmr-bar">'
+      +'<button class="learn-back">← 返回体系列表</button>'
+      +'<span class="qmr-nav">'
+      +(newer?'<button class="learn-back qmr-go" data-sys-go="'+esc(newer.file)+'">← 更新一期 '+esc(newer.date)+'</button>':'')
+      +(older?'<button class="learn-back qmr-go" data-sys-go="'+esc(older.file)+'">更早一期 '+esc(older.date)+' →</button>':'')
+      +'</span></div>'
+      +'<div class="md">'+mdRender(text)+'</div></div>';
     box.querySelectorAll('table').forEach(t=>{if(t.parentElement.classList.contains('md-tw'))return;
       const w=document.createElement('div');w.className='md-tw';t.parentNode.insertBefore(w,t);w.appendChild(t);});
-    box.querySelector('.learn-back').addEventListener('click',()=>{SYS.cur=null;renderSystemList();});
+    box.querySelector('.learn-back:not(.qmr-go)').addEventListener('click',()=>{SYS.cur=null;renderSystemList();});
+    box.querySelectorAll('.qmr-go').forEach(b=>b.addEventListener('click',()=>renderSystemDoc(b.dataset.sysGo)));
     SYS.cur=file;
   }catch(e){box.innerHTML='<div class="loading">载入失败：'+esc(e.message)+'</div>';}
 }
