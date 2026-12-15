@@ -41,7 +41,7 @@ const qs=new URLSearchParams(location.search);
 let sid=qs.get('sid')||'';
 let listCtx=parseCtx(qs);
 let M=null,chart=null,detailObj=null,mode='daily',prevSid=null,nextSid=null,loadSeq=0;
-let TL=null,tlLoading=null,curX=null; // 信号时间轴：sid → [{snap,state,band,dist,max_gain}]
+const tlCache={},tlPending={};let curX=null; // 信号时间轴：tl/<sid>.json → [{snap,state,band,dist,max_gain}]（2026-12-15 起独立文件，不再并进分片）
 const memShards={};
 
 /* 信号时间轴：只渲染当前 sid 在各快照日的 state/band 迁移，状态首次变化高亮 */
@@ -50,10 +50,17 @@ function renderTimeline(x){
   const box=document.getElementById('dTimeline');
   if(!box)return;
   if(!x||!x.date){box.innerHTML='';return;} // 主池 A/B/C 无探针时间轴（历史分层无快照，不编造）
-  // 时间轴已并进分片（obj.tl），不再单独下载 signal_timeline.json（462 KB）
-  const src=(detailObj&&detailObj.tl)||(TL&&TL[sid])||null;
-  if(!src){box.innerHTML='<div class="tl-box"><div class="tl-sub">状态时间轴载入中…</div></div>';return;}
-  const rows=src;
+  // 时间轴独立文件 tl/<sid>.json（几百字节；2026-12-15 第2步从 series 剥离，避免被 webgen 重写冲掉）
+  const key=x.sid||sid;
+  const rows=tlCache[key];
+  if(rows==null){
+    box.innerHTML='<div class="tl-box"><div class="tl-sub">状态时间轴载入中…</div></div>';
+    if(!tlPending[key])tlPending[key]=fetchJSON('./tl/'+encodeURIComponent(key)+'.json',d=>Array.isArray(d))
+      .then(d=>{tlCache[key]=d;delete tlPending[key];})
+      .catch(()=>{tlCache[key]=[];delete tlPending[key];}); // 无 tl 文件＝非探针/无历史，不重试、不显示
+    tlPending[key].then(()=>{if(sid===key&&curX)renderTimeline(curX);});
+    return;
+  }
   if(!rows.length){box.innerHTML='';return;}
   let firstA=-1;
   rows.forEach((r,i)=>{if(firstA<0&&String(r.state||'').indexOf('A')===0)firstA=i;});
@@ -76,14 +83,6 @@ function renderTimeline(x){
   h+='</div></div>';
   box.innerHTML=h;
 }
-/* 已弃用：时间轴改从分片 obj.tl 读（2026-11-24）。仅作兜底，当前无调用点。 */
-function loadTimeline(){
-  if(TL){renderTimeline(curX);return;}
-  if(!tlLoading)tlLoading=fetchJSON('./signal_timeline.json',d=>!!(d&&typeof d==='object'))
-    .then(d=>{TL=d;renderTimeline(curX);return d;}).catch(()=>{});
-  return tlLoading;
-}
-
 function findStock(){
   let rows=orderedList(M,listCtx);
   let i=rows.findIndex(x=>(x.sid||x.code)===sid);
@@ -222,7 +221,7 @@ async function loadData(){
     if(!chart)chart=new Chart(box,document.getElementById('zoomCtl'),document.getElementById('maLegend'));
     chart.setData(obj,mode);
     drawMinute(obj);
-    if(curX&&curX.date)renderTimeline(curX);   // 分片到手后再画时间轴
+    if(curX&&curX.date)renderTimeline(curX);   // 分片到手后再画时间轴（命中缓存/等待同一Promise，不重复请求）
     document.getElementById('detailNote').textContent=(mode==='daily'?NOTE_DAILY:NOTE_MONTH)+ZOOM_HINT;
   }catch(e){if(seq===loadSeq)box.innerHTML='<div class="loading">图表数据载入失败：'+esc(e.message)+'</div>';}
 }
@@ -242,7 +241,7 @@ fetchJSON('./meta.json',d=>!!(d&&d.stocks&&d.shards)).then(d=>{
   if(!x){document.getElementById('dName').textContent='未找到标的 '+sid;return;}
   curX=x;
   renderHead(x);renderTimeline(x);bindNav();loadData();
-  // 时间轴已并进分片（obj.tl），此处不再拉 signal_timeline.json（462 KB）
+  // 时间轴由 renderTimeline 按 sid 单独取 tl/<sid>.json（2026-12-15 第2步）
 }).catch(e=>{document.getElementById('dName').textContent='数据载入失败：'+e.message;});
 
 /* ── 当日分时（canvas，2026-11-24 新增）────────────────────────────
