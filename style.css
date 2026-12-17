@@ -359,3 +359,5 @@ table.lst td.mono{font-family:ui-monospace,Menlo,monospace}
 
 /* 二级菜单分隔线（2026-12-11） */
 .dm-sep{height:1px;margin:4px 6px;background:var(--line,#262a33);opacity:.8}
+.li-sum{font-size:11.5px;color:var(--ink2);line-height:1.55;margin:4px 0 6px}
+.formal-mode.on{border-color:var(--blue);color:var(--blue);font-weight:600}

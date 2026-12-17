@@ -46,7 +46,9 @@ function syncUrl(){
   if(v==='pool')q.delete('v');else q.set('v',v);
   if(v==='system'&&SYS.cur)q.set('file',SYS.cur);else q.delete('file');
   if(v==='learn'&&LEARN.cur)q.set('doc',String(LEARN.cur).replace(/\.md$/,''));else q.delete('doc');
-  if(v==='qmrev'&&QMREV.cur)q.set('date',QMREV.cur);else q.delete('date');
+  if(v==='qmrev'&&QMREV.cur)q.set('date',QMREV.cur);
+  else if(v==='formal'&&FORMAL.cur){q.set('date',FORMAL.cur);if(FORMAL.audit)q.set('audit','1');else q.delete('audit');}
+  else {q.delete('date');q.delete('audit');}
   const s=q.toString();
   history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash);
 }
@@ -190,6 +192,7 @@ function boot(){
   th+=`<span class="tab-sep"></span>`;
   th+=menu('sys','体系',[
     {v:'system',text:'体系复盘'},
+    {v:'formal',text:'正式复盘'},
     {v:'pool2',text:'候选池'},
   ]);
   th+=`<span class="tab-sep"></span>`;
@@ -248,6 +251,11 @@ function boot(){
       document.getElementById('tip').textContent='体系：九层决策链 + 每日体系复盘 + 理论体系长文（来自 finance/复盘/体系 与 finance/文章）';
       showSystem(); return;
     }
+    if(view==='formal'){
+      lay.classList.add('hide'); art.classList.remove('hide'); emo.classList.add('hide');
+      document.getElementById('tip').textContent='正式复盘：研究阅读版 + 证据审计版（来自 a-share-research-engine/review-runs，按交易日保存历史）';
+      showFormal(); return;
+    }
     if(view==='pool2'){
       lay.classList.add('hide'); art.classList.remove('hide'); emo.classList.add('hide');
       document.getElementById('tip').textContent='体系候选池：接力池（≥2 板）+ 首板竞争池 + 状态迁移；S1 先锋/S2 竞争/S3 核心候选/S4 确认/S5 衰减';
@@ -283,7 +291,8 @@ function boot(){
   if(dv==='learn'&&qp.get('doc')){const d=qp.get('doc');LEARN.cur=d.endsWith('.md')?d:d+'.md';} // ?v=learn&doc=L012 直进某篇
   if(dv==='qmrev'&&/^\d{4}-\d{2}-\d{2}$/.test(qp.get('date')||''))QMREV.cur=qp.get('date'); // ?v=qmrev&date=2026-12-11 直进某期
   if(dv==='system'&&qp.get('file'))SYS.cur=qp.get('file'); // ?v=system&file=2026-12-15-体系复盘.md 直进某篇
-  if(['article','theory','think','learn','qmrev','system','pool2','four','probe','emotion'].includes(dv)){
+  if(dv==='formal'&&/^\d{4}-\d{2}-\d{2}$/.test(qp.get('date')||'')){FORMAL.cur=qp.get('date');FORMAL.audit=qp.get('audit')==='1';} // ?v=formal&date=2026-12-17[&audit=1]
+  if(['article','theory','think','learn','qmrev','system','formal','pool2','four','probe','emotion'].includes(dv)){
     const dt=tabs.querySelector(`.tab[data-v="${dv}"],.dm-item[data-v="${dv}"]`); if(dt) setTimeout(()=>dt.click(),0);
   }
   document.getElementById('listBody').addEventListener('click',e=>{
@@ -477,6 +486,69 @@ async function renderSystemDoc(file){
     box.querySelectorAll('.qmr-go').forEach(b=>b.addEventListener('click',()=>renderSystemDoc(b.dataset.sysGo)));
     SYS.cur=file;syncUrl();
   }catch(e){box.innerHTML='<div class="loading">载入失败：'+esc(e.message)+'</div>';}
+}
+
+/* ── 正式复盘（2026-12-17 新增）────────────────────────────────
+   构建时 qm_webgen.py 把 a-share-research-engine/review-runs/<版本>/<日期>/daily_review.md
+   + evidence_audit.md → articles/formal/<date>.md + <date>-audit.md + index.json
+   （同日取最高版本，历史按日期倒序保存）。「体系 ▾ → 正式复盘」。 */
+const FORMAL={idx:null,cur:null,audit:false};
+async function showFormal(){
+  const box=document.getElementById('articleWrap');if(!box)return;
+  box.dataset.key='formal';box.dataset.loaded='1';
+  if(!FORMAL.idx){
+    box.innerHTML='<div class="loading">正式复盘数据载入中…</div>';
+    try{
+      const r=await fetch('./articles/formal/index.json?t='+Date.now(),{cache:'no-store'});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      FORMAL.idx=await r.json();
+    }catch(e){box.innerHTML='<div class="loading">正式复盘数据载入失败：'+esc(e.message)+'</div>';return;}
+  }
+  if(FORMAL.cur) return renderFormalDoc(FORMAL.cur,FORMAL.audit);
+  renderFormalList();
+}
+function renderFormalList(){
+  const box=document.getElementById('articleWrap'),D=FORMAL.idx||{},items=D.items||[];
+  box.innerHTML='<div class="learn-head"><b>正式复盘</b><span>研究阅读版 + 证据审计版 · 共 '+items.length+' 期 · 来自 a-share-research-engine/review-runs（按交易日保存历史，同日取最高版本）</span></div>'
+    +'<div class="learn-list">'+(items.map(x=>
+      '<div class="learn-item" data-formal="'+esc(x.date)+'"><div class="li-title">'+esc(x.date)+' 正式复盘 <span class="li-cat">'+esc(x.version||'')+'</span></div>'
+      +(x.summary?'<div class="li-sum">'+esc(x.summary)+'</div>':'')
+      +'<div class="li-meta">'+(x.audit_file?'研究阅读版 + 证据审计版':'研究阅读版')+' · '+(x.size/1024).toFixed(1)+' KB</div></div>'
+    ).join('')||'<div class="loading">暂无正式复盘</div>')+'</div>';
+  box.querySelectorAll('[data-formal]').forEach(el=>el.addEventListener('click',()=>renderFormalDoc(el.dataset.formal,false)));
+}
+async function renderFormalDoc(date,audit){
+  const box=document.getElementById('articleWrap');
+  const all=(FORMAL.idx&&FORMAL.idx.items)||[];
+  const rec=all.find(x=>x.date===date);
+  const file=audit&&rec&&rec.audit_file?rec.audit_file:(rec?rec.file:(date+(audit?'-audit':''))+'.md');
+  box.innerHTML='<div class="loading">正式复盘载入中…</div>';
+  try{
+    const r=await fetch('./articles/formal/'+encodeURIComponent(file)+'?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const text=await r.text();
+    if(!window.marked)throw new Error('marked 未加载');
+    const i=all.findIndex(x=>x.date===date);
+    const newer=i>0?all[i-1]:null, older=(i>=0&&i<all.length-1)?all[i+1]:null;
+    const hasAudit=!!(rec&&rec.audit_file);
+    box.innerHTML='<div class="learn-doc"><div class="qmr-bar">'
+      +'<button class="learn-back">← 返回正式复盘列表</button>'
+      +'<span class="qmr-nav">'
+      +(hasAudit?'<button class="learn-back formal-mode'+(audit?'':' on')+'" data-mode="read">研究阅读版</button>'
+                 +'<button class="learn-back formal-mode'+(audit?' on':'')+'" data-mode="audit">证据审计版</button>':'')
+      +(newer?'<button class="learn-back qmr-go" data-formal-go="'+esc(newer.date)+'">← 更新一期 '+esc(newer.date)+'</button>':'')
+      +(older?'<button class="learn-back qmr-go" data-formal-go="'+esc(older.date)+'">更早一期 '+esc(older.date)+' →</button>':'')
+      +'</span></div>'
+      +(rec&&rec.question?'<div class="qmr-meta">核心研究问题：'+esc(rec.question)+'</div>':'')
+      +'<div class="md">'+mdRender(text)+'</div></div>';
+    box.querySelectorAll('table').forEach(t=>{if(t.parentElement.classList.contains('md-tw'))return;
+      const w=document.createElement('div');w.className='md-tw';t.parentNode.insertBefore(w,t);w.appendChild(t);});
+    box.querySelector('.learn-back:not(.qmr-go):not(.formal-mode)').addEventListener('click',()=>{FORMAL.cur=null;FORMAL.audit=false;renderFormalList();syncUrl();});
+    box.querySelectorAll('.qmr-go').forEach(b=>b.addEventListener('click',()=>renderFormalDoc(b.dataset.formalGo,FORMAL.audit)));
+    box.querySelectorAll('.formal-mode').forEach(b=>b.addEventListener('click',()=>{FORMAL.audit=b.dataset.mode==='audit';renderFormalDoc(date,FORMAL.audit);}));
+    FORMAL.cur=date;FORMAL.audit=!!audit;syncUrl();
+    if(location.hash){const el=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(el)setTimeout(()=>el.scrollIntoView(),0);}
+  }catch(e){box.innerHTML='<div class="loading">正式复盘载入失败：'+esc(e.message)+'</div>';}
 }
 
 /* ── 学习文章 tab（2026-11-30）────────────────────────────────
