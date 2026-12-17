@@ -187,7 +187,7 @@ function platesHTML(){
   return `<div class="em-panel"><div class="em-ph"><span>板块资金 · 当日排名</span><span class="em-m">val / 涨停家数</span></div>`
     +`<div class="em-plates">${I.plates.map(p=>
       `<div class="em-plate"><span class="rk">${p.rank}</span><span class="nm">${p.name}</span>`
-      +`<span class="vl">${fx(p.val,0)}</span><span class="zt">${fx(p.ztcount,0)} 家</span></div>`
+      +`<span class="vl">${fx(p.val,0)}</span><span class="zt">${p.ztcount==null?'—':fx(p.ztcount,0)+' 家'}</span></div>`
     ).join('')}</div></div>`;
 }
 
@@ -359,7 +359,7 @@ function render(){
     +`<button class="em-lb-toggle" id="emLadderToggle">收起 ▴</button></span></div>`
     +`<div class="em-ladder-body" id="emLadderBody"></div></div>`
     +platesHTML()
-    +`<div class="em-note">口径：分时来自 getLiveByStrong（09:15 起逐分钟，收盘后为全天曲线），日频 QX ＝ 当日盘中曲线末值；`
+    +`<div class="em-note">口径：分时来自 getQxliveByDate（09:15→15:00 逐分钟，257 点，收盘后为全天曲线；上一交易日曲线＝last_linedata），日频 QX ＝ 当日盘中曲线末值；`
     +`历史日线来自短线侠静态通道（T-1 收盘，与旧接口 getChartByQingxu 等价）。`
     +`连板梯队由 ◀ / ▶ 或日期选择器切换，非交易日自动吸附到最近交易日；切换时上方历史日线同步定位到该日并钉住十字光标显示数值，上下指同一天。`
     +`图上光标移动只显示该日数值，不切换连板梯队与日期。`
