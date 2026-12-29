@@ -189,6 +189,7 @@ function boot(){
     +`</div></span>`;
 
   let th=grp('情绪')+`<div class="tab emo" data-v="emotion" title="短线侠情绪：日线 + 当日分时">情绪</div>`;
+  th+=`<div class="tab anom" data-v="anomaly" title="韭研公社 AI 实时异动：当日异动票日线与详情">韭研异动</div>`;
   th+=`<span class="tab-sep"></span>`;
   th+=menu('sys','体系',[
     {v:'system',text:'体系复盘'},
@@ -241,7 +242,13 @@ function boot(){
         gEl.innerHTML=gEl.dataset.base+' · '+t.textContent.replace(/\s*\d+\s*$/,'').trim()+' <span class="caret">▾</span>';
       }
     }
-    view=t.dataset.v;const isEmo=view==='emotion';
+    view=t.dataset.v;
+    if(view==='anomaly'){
+      const aq=new URLSearchParams();if(M&&M.date)aq.set('date',M.date);
+      const sc=new URLSearchParams(location.search).get('sharecode');if(sc)aq.set('sharecode',sc);
+      location.href='./anomaly.html'+(aq.toString()?'?'+aq.toString():'');return;
+    }
+    const isEmo=view==='emotion';
     curLayer=t.dataset.l||'__all';sortKey=null;sortDir=1;
     syncUrl();
     const art=document.getElementById('articleWrap'),lay=document.querySelector('.layout');
@@ -292,6 +299,7 @@ function boot(){
   if(dv==='qmrev'&&/^\d{4}-\d{2}-\d{2}$/.test(qp.get('date')||''))QMREV.cur=qp.get('date'); // ?v=qmrev&date=2026-12-11 直进某期
   if(dv==='system'&&qp.get('file'))SYS.cur=qp.get('file'); // ?v=system&file=2026-12-15-体系复盘.md 直进某篇
   if(dv==='formal'&&/^\d{4}-\d{2}-\d{2}$/.test(qp.get('date')||'')){FORMAL.cur=qp.get('date');FORMAL.audit=qp.get('audit')==='1';} // ?v=formal&date=2026-12-17[&audit=1]
+  if(dv==='anomaly'){setTimeout(()=>tabs.querySelector('.tab[data-v="anomaly"]')?.click(),0);return;}
   if(['article','theory','think','learn','qmrev','system','formal','pool2','four','probe','emotion'].includes(dv)){
     const dt=tabs.querySelector(`.tab[data-v="${dv}"],.dm-item[data-v="${dv}"]`); if(dt) setTimeout(()=>dt.click(),0);
   }

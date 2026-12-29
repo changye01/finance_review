@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>韭研异动 · 日线与详情 · 量化看板</title>
+<link rel="stylesheet" href="./style.css">
+<style>
+body{touch-action:manipulation;overflow-x:hidden}
+.an-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.an-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.an-kpi{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+.an-kpi .k{color:var(--ink3);font-size:10.5px}.an-kpi .v{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.an-layout{display:grid;grid-template-columns:minmax(480px,0.92fr) minmax(560px,1.28fr);gap:16px;align-items:start}
+.an-list .scroll{max-height:calc(100vh - 290px);min-height:360px}
+.an-detail{padding:14px 16px 20px}
+.an-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.an-name{font-size:20px;font-weight:600}.an-code{color:var(--ink3);font-size:12px;margin-left:8px;font-family:ui-monospace,Menlo,monospace}
+.an-tags{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.an-tag{background:var(--surface2);border:1px solid var(--line);border-radius:5px;padding:2px 7px;font-size:11px;color:var(--ink2)}
+.an-tag.zt{background:rgba(245,34,45,.15);border-color:rgba(245,34,45,.4);color:#ff7875}
+.an-sec{margin-top:14px;border-top:1px solid var(--line);padding-top:11px}
+.an-sec .h{font-size:12.5px;font-weight:600;color:var(--ink2);margin-bottom:7px}
+.an-summary{font-size:12.5px;line-height:1.8;color:var(--ink);white-space:pre-wrap;word-break:break-word;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:11px 13px}
+.an-caution{color:var(--ink3);font-size:11px;line-height:1.7;margin-top:7px}
+.an-nav{display:flex;gap:6px;align-items:center}
+.an-back,.an-nav button,.an-select,.an-sort{background:var(--surface);border:1px solid var(--line);color:var(--ink2);padding:6px 11px;border-radius:7px;font-size:12px;cursor:pointer;font-family:inherit;text-decoration:none}
+.an-back:hover,.an-nav button:hover:not(:disabled){border-color:var(--blue);color:var(--ink)}
+.an-nav button:disabled{opacity:.4;cursor:default}
+.an-select,.an-sort{padding:5px 8px}
+.lwc-main,.lwc-sub{touch-action:pan-y}
+.ma-legend{display:flex;gap:5px;flex-wrap:wrap;padding:9px 0 2px}
+.ma-lg{background:var(--surface2);border:1px solid var(--line);color:var(--ink3);padding:4px 9px;border-radius:6px;font-size:11.5px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px}
+.ma-lg i{width:9px;height:9px;border-radius:2px;display:inline-block;opacity:.45}
+.ma-lg.on{color:var(--ink);border-color:#3d4a63;background:rgba(255,255,255,.05)}
+.ma-lg.on i{opacity:1}
+.chartbox{min-height:300px}
+.footer-note{color:var(--ink3);font-size:11px;line-height:1.8;margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:960px){.an-layout{grid-template-columns:1fr}.an-list .scroll{max-height:420px}.an-kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1><span class="dot"></span>韭研异动 · 当日异动票日线与详情</h1>
+  <div class="sub" id="anSub">载入中…</div>
+</header>
+<div class="an-bar">
+  <a class="an-back" href="./index.html">← 返回看板</a>
+  <select id="anDate" class="an-select" title="选择交易日"></select>
+  <input id="anQ" type="search" placeholder="搜索名称 / 代码 / 题材…" autocomplete="off" style="flex:1;min-width:160px;background:var(--surface);border:1px solid var(--line);color:var(--ink);padding:6px 10px;border-radius:7px;font-size:12px;font-family:inherit;outline:none">
+  <select id="anTag" class="an-select" title="按题材筛选"></select>
+  <select id="anSort" class="an-sort" title="排序">
+    <option value="time">按异动时间</option>
+    <option value="pct">按涨幅</option>
+    <option value="amt">按成交额</option>
+    <option value="turn">按换手</option>
+    <option value="board">按区间板</option>
+  </select>
+  <span class="filters" id="anFilter" style="padding:0;border:0"></span>
+</div>
+<div class="an-kpis" id="anKpis"></div>
+<div class="an-layout">
+  <div class="panel an-list">
+    <div class="panel-head"><span class="t">异动票列表</span><span class="m" id="anListMeta"></span></div>
+    <div class="scroll"><table class="lst"><thead><tr>
+      <th>名称 / 代码</th><th>涨幅</th><th>异动</th><th>区间板</th><th>题材</th><th>额(亿)</th><th>换手</th>
+    </tr></thead><tbody id="anBody"></tbody></table></div>
+  </div>
+  <div class="panel an-detail" id="anDetail">
+    <div class="loading">选择左侧标的查看日线与详情…</div>
+  </div>
+</div>
+<div class="footer-note" id="anFooter"></div>
+</div>
+<script src="./vendor/lightweight-charts.standalone.js"></script>
+<script type="module" src="./anomaly.js"></script>
+</body>
+</html>
