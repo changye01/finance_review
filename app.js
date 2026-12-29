@@ -244,9 +244,12 @@ function boot(){
     }
     view=t.dataset.v;
     if(view==='anomaly'){
-      const aq=new URLSearchParams();if(M&&M.date)aq.set('date',M.date);
-      const sc=new URLSearchParams(location.search).get('sharecode');if(sc)aq.set('sharecode',sc);
-      location.href='./anomaly.html'+(aq.toString()?'?'+aq.toString():'');return;
+      const q0=new URLSearchParams(location.search),aq=new URLSearchParams();
+      if(M&&M.date)aq.set('date',M.date);
+      const code=q0.get('code');
+      if(code)aq.set('code',code);
+      ['f','tag','q','sort','sharecode'].forEach(k=>{const v=q0.get(k);if(v)aq.set(k,v);});
+      location.href=(code?'./anomaly-detail.html':'./anomaly.html')+(aq.toString()?'?'+aq.toString():'');return;
     }
     const isEmo=view==='emotion';
     curLayer=t.dataset.l||'__all';sortKey=null;sortDir=1;
