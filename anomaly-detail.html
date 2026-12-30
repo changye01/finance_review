@@ -30,6 +30,14 @@ body{touch-action:manipulation;overflow-x:hidden}
 .ma-lg.on i{opacity:1}
 .chartbox{min-height:300px}
 .footer-note{color:var(--ink3);font-size:11px;line-height:1.8;margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+/* 手机端 8 格交易条压成 2 行×4 列，字段不删，只收字号与内边距 */
+@media(max-width:560px){
+  #anDetail .trade-strip{grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0 2px}
+  #anDetail .trade-strip .tc{padding:5px 6px;gap:1px}
+  #anDetail .trade-strip .tc-l{font-size:8.5px;overflow:hidden;text-overflow:ellipsis}
+  #anDetail .trade-strip .tc-v{font-size:11.5px}
+}
+@media(max-width:360px){#anDetail .trade-strip{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>

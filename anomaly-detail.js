@@ -91,7 +91,7 @@ async function loadSeries(x){
     chart.setData({daily:obj},'daily');
     // 回填自由流通市值（序列内 PIT 读数）
     const strip=document.querySelector('#anDetail .trade-strip');
-    if(strip&&strip.children[5])strip.children[5].innerHTML=
+    if(strip&&strip.children[5])strip.children[5].outerHTML=
       tc('自由流通市值',obj.free_cap==null?'—':fmt(obj.free_cap,2)+' 亿','收盘价 × free_float_shares（PIT）');
   }catch(e){
     if(curCode===x.code&&document.getElementById('anChart')===box)
