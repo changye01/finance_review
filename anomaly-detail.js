@@ -65,15 +65,15 @@ function renderDetail(x){
       ${tc('AI 生成时间',(x.generated_at||'').slice(11,16)||'—','韭研 summary 生成时刻')}
     </div>
     <div class="an-sec">
+      <div class="h">韭研 AI 异动归因（原文）</div>
+      <div class="an-summary">${esc(x.summary||'—')}</div>
+      <div class="an-caution">⚠️ 二手 AI 解读，仅作线索、非公告/龙虎榜/盘面硬数据；board_span 为区间累计非 clean 连续板。</div>
+    </div>
+    <div class="an-sec">
       <div class="h">K 线 · 量能（不复权日线 250 根，拖动平移 / 滚轮缩放 / 点均线开关）</div>
       <div class="ma-legend" id="anMa"></div>
       <div style="padding:8px 0 4px"><div class="chartbox" id="anChart"><div class="loading">日线载入中…</div></div>
       <div class="chart-ctl hide" id="anZoom"><span class="zl"></span></div></div>
-    </div>
-    <div class="an-sec">
-      <div class="h">韭研 AI 异动归因（原文）</div>
-      <div class="an-summary">${esc(x.summary||'—')}</div>
-      <div class="an-caution">⚠️ 以上为韭研 AI 生成的二手解读，含预期差/证伪线索，不是公告、龙虎榜或盘面硬数据；board_span 为「N天M板」区间累计，不等于 clean 连续板。</div>
     </div>`;
   window.scrollTo(0,0);
   loadSeries(x);
